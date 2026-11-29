@@ -1,6 +1,7 @@
 'use server'
 
 import type { Db } from '@/types'
+import { RateLimitError } from '@/server/rate-limit'
 import { readAppDb, withAppDb } from '@/server/runtime'
 import { scopeForViewer } from '@/server/scope'
 import * as admin from '@/server/services/admin-service'
@@ -33,7 +34,7 @@ export async function callService(service: string, method: string, args: unknown
     const result = await withAppDb(() => (fn as (...a: unknown[]) => Promise<unknown>)(...args))
     return { ok: true, result: result ?? null }
   } catch (error) {
-    if (error instanceof ServiceError) return { ok: false, error: error.message }
+    if (error instanceof ServiceError || error instanceof RateLimitError) return { ok: false, error: error.message }
     console.error(`[service] ${service}.${method} failed`, error)
     return { ok: false, error: 'Something went wrong. Please try again.' }
   }

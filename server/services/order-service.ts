@@ -10,6 +10,7 @@ import { holdCheckout, refreshStock, releaseCheckout, returnStock } from './stoc
 import { delay, notify, notifyAdmins, requireUser, ServiceError, uid } from './utils'
 import { REFUND_REASON_MAX, REFUND_REASON_MIN, REFUND_WINDOW_HOURS, refundDeadline, type UploadedRefundPhoto } from '@/lib/refund'
 import { verifyRefundPhotos } from '../refund-photos'
+import { limit, RULES } from '../rate-limit'
 import { isOpenDeliveryJob } from '@/lib/delivery'
 
 /** Any cart change invalidates the reserved stock, so the customer must check out again. */
@@ -436,6 +437,7 @@ export async function cancelOrder(orderId: string) {
 /** Customer asks for money back on a received order (e.g. spoiled food); an admin reviews it. */
 export async function requestRefund(orderId: string, reason: string, photos: UploadedRefundPhoto[]) {
   const user = requireUser('customer')
+  await limit(RULES.refund, user.id)
   const text = typeof reason === 'string' ? reason.trim().slice(0, REFUND_REASON_MAX) : ''
   if (text.length < REFUND_REASON_MIN) throw new ServiceError(`Please describe the problem (at least ${REFUND_REASON_MIN} characters).`)
   const evidence = verifyRefundPhotos(user.id, photos)

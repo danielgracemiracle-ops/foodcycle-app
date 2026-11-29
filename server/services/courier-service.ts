@@ -1,6 +1,7 @@
 import type { VerificationStatus } from '@/types'
 import { formatRupiah } from '@/lib/format'
 import { courierBalance, MIN_PAYOUT } from '@/lib/courier-pay'
+import { limit, RULES } from '../rate-limit'
 import { commit } from './mock-db'
 import { delay, notify, notifyAdmins, requireUser, ServiceError, uid } from './utils'
 
@@ -8,6 +9,7 @@ import { delay, notify, notifyAdmins, requireUser, ServiceError, uid } from './u
 export async function requestCourierPayout() {
   await delay(300)
   const user = requireUser('courier')
+  await limit(RULES.payout, user.id)
   commit((d) => {
     const profile = (d.couriers ?? []).find((c) => c.userId === user.id)
     if (!profile || profile.verification !== 'approved') throw new ServiceError('Your courier account must be verified first.')

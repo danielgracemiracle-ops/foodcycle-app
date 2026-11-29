@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth'
 import { toCourierProfile, toInstitutionLegal, toRestaurantLegal, validateLegal } from '@/lib/registration'
 import type { RegisterInput } from '@/lib/roles'
 import { uploadedDocsProblem } from '@/server/legal-docs'
+import { limit, RULES } from '@/server/rate-limit'
 import { commit, getDb } from './mock-db'
 import { notifyAdmins, requireUser, ServiceError, uid } from './utils'
 
@@ -21,7 +22,8 @@ async function signIn(email: string, password: string) {
 }
 
 export async function login(email: string, password: string): Promise<User> {
-  const normalized = email.trim().toLowerCase()
+  const normalized = String(email ?? '').trim().toLowerCase()
+  await limit(RULES.login, normalized)
   const user = getDb().users.find((u) => u.email.toLowerCase() === normalized)
   if (!user) throw new ServiceError('Incorrect email or password.')
   if (user.status === 'suspended') throw new ServiceError('This account has been suspended. Please contact support.')
@@ -41,6 +43,7 @@ export async function login(email: string, password: string): Promise<User> {
 }
 
 export async function register(input: RegisterInput): Promise<User> {
+  await limit(RULES.register)
   const email = input.email.trim().toLowerCase()
   if (!EMAIL_RE.test(email)) throw new ServiceError('Please enter a valid email address.')
   if (input.password.length < 8) throw new ServiceError('Password must be at least 8 characters.')
@@ -153,6 +156,7 @@ export async function logout() {
 }
 
 export async function requestPasswordReset(email: string) {
+  await limit(RULES.password)
   if (!EMAIL_RE.test(email.trim())) throw new ServiceError('Please enter a valid email address.')
   // Always succeed to avoid leaking which emails are registered.
   return { email: email.trim().toLowerCase() }
@@ -163,7 +167,8 @@ export async function resetPassword(_email: string, _newPassword: string) {
 }
 
 export async function changePassword(current: string, next: string) {
-  requireUser()
+  const user = requireUser()
+  await limit(RULES.password, user.id)
   if (next.length < 8) throw new ServiceError('New password must be at least 8 characters.')
   if (current === next) throw new ServiceError('New password must be different from the current one.')
   try {
