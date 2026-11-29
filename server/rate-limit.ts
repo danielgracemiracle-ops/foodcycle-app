@@ -24,6 +24,7 @@ export const RULES = {
   refund: { name: 'refund', limit: 5, windowSeconds: 60 * 60 },
   payout: { name: 'payout', limit: 5, windowSeconds: 60 * 60 },
   rating: { name: 'rating', limit: 20, windowSeconds: 60 * 60 },
+  handover: { name: 'handover', limit: 6, windowSeconds: 15 * 60 },
 } satisfies Record<string, RateRule>
 
 let ready: Promise<unknown> | null = null
