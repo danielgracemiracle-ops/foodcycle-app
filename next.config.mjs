@@ -11,7 +11,7 @@ const securityHeaders = [
       "img-src 'self' data: blob: https:",
       "style-src 'self' 'unsafe-inline'",
       "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com",
-      "connect-src 'self' https://*.vercel-storage.com https://vitals.vercel-insights.com",
+      "connect-src 'self' https://*.vercel-storage.com https://vitals.vercel-insights.com https://nominatim.openstreetmap.org",
       "font-src 'self' data:",
       "frame-ancestors 'self'",
       "form-action 'self' https://sandbox.duitku.com https://passport.duitku.com",

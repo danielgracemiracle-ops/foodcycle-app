@@ -163,6 +163,16 @@ export type OrderStatus =
 
 export type OrderType = 'self' | 'donation'
 
+/** Where a courier drops off a personal order; lat/lng come from the map pin. */
+export interface DeliveryAddress {
+  recipient: string
+  phone: string
+  address: string
+  note?: string
+  lat: number
+  lng: number
+}
+
 export interface StatusEvent<S extends string> {
   status: S
   at: string
@@ -200,8 +210,10 @@ export interface Order {
   donationId?: string
   /** Courier who claimed this donation delivery. */
   courierId?: string
-  /** Delivery fee paid by the donor on top of the food total (donation orders only). */
+  /** Delivery fee paid by the buyer on top of the food total (donations and delivered personal orders). */
   deliveryFee?: number
+  /** Set when a personal order is delivered by courier instead of picked up. */
+  deliveryAddress?: DeliveryAddress
   /** 4-digit code only the receiving institution sees; the courier enters it to finish the delivery. */
   handoverCode?: string
   reviewed: boolean
@@ -371,6 +383,8 @@ export interface CheckoutDraft {
   type: OrderType
   institutionId?: string
   message?: string
+  /** Personal orders only: present when the customer wants courier delivery instead of pickup. */
+  deliveryAddress?: DeliveryAddress
   /** Idempotency key of the server-side 10-minute stock hold. */
   holdKey?: string
   holdExpiresAt?: string
