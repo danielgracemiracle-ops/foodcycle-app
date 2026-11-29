@@ -180,6 +180,10 @@ export async function startPayment(paymentCode: string): Promise<{ paymentUrl: s
     const food = db.foods.find((f) => f.id === c.foodId)!
     return { name: food.name.slice(0, 50), price: food.price * c.quantity, quantity: c.quantity }
   })
+  // Duitku rejects the inquiry (409) unless the item prices add up exactly to paymentAmount.
+  const itemsSum = items.reduce((s, i) => s + i.price, 0)
+  if (total > itemsSum) items.push({ name: 'Courier delivery fee', price: total - itemsSum, quantity: 1 })
+  else if (total < itemsSum) items.splice(0, items.length, { name: 'FoodCycle order', price: total, quantity: 1 })
 
   let invoice: { reference: string | null; paymentUrl: string }
   try {
