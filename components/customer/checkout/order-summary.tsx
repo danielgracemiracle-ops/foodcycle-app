@@ -7,7 +7,7 @@ import { GradeBadge } from '@/components/shared/grade-badge'
 type Lines = ReturnType<typeof cartLines>
 type Totals = ReturnType<typeof cartTotals>
 
-export function SummaryTotals({ totals }: { totals: Totals }) {
+export function SummaryTotals({ totals, toCustomer = false }: { totals: Totals; toCustomer?: boolean }) {
   return (
     <dl className="flex flex-col gap-2 text-sm">
       <div className="flex justify-between">
@@ -20,7 +20,7 @@ export function SummaryTotals({ totals }: { totals: Totals }) {
       </div>
       {totals.deliveryFee > 0 && (
         <div className="flex justify-between">
-          <dt className="text-muted-foreground">Courier delivery to institution</dt>
+          <dt className="text-muted-foreground">{toCustomer ? 'Courier delivery to you' : 'Courier delivery to institution'}</dt>
           <dd className="tabular-nums">{formatRupiah(totals.deliveryFee)}</dd>
         </div>
       )}

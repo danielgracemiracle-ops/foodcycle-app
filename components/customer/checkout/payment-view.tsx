@@ -29,7 +29,7 @@ export function PaymentView() {
 
   const draft = user ? db.checkoutDrafts[user.id] : undefined
   const lines = user ? cartLines(db, user.id) : []
-  const totals = cartTotals(lines, draft?.type)
+  const totals = cartTotals(lines, draft?.type, !!draft?.deliveryAddress)
   const ready = Boolean(hydrated && user && draft?.holdKey && draft.holdExpiresAt && lines.length > 0)
 
   const channels = useSWR(ready ? ['payment-channels', totals.total] : null, () => listPaymentChannels(), {
@@ -168,7 +168,7 @@ export function PaymentView() {
             {draft.type === 'donation' ? 'Donation order' : 'Personal order'}
           </p>
           <SummaryLines lines={lines} />
-          <SummaryTotals totals={totals} />
+          <SummaryTotals totals={totals} toCustomer={!!draft.deliveryAddress} />
           {fee > 0 && (
             <p className="flex justify-between text-sm text-muted-foreground">
               <span>Payment fee ({selected?.name})</span>

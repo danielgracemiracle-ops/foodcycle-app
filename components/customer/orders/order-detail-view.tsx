@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, CircleCheck, FastForward, HandHeart, MapPin, Receipt, Undo2, XCircle } from 'lucide-react'
+import { ArrowLeft, CircleCheck, FastForward, HandHeart, House, MapPin, Receipt, Undo2, XCircle } from 'lucide-react'
 import type { Refund } from '@/types'
 import { refundDeadline } from '@/lib/refund'
 import { RefundDialog } from './refund-dialog'
@@ -66,7 +66,7 @@ export function OrderDetailView({ id }: { id: string }) {
         <div className="flex flex-col gap-1">
           <p className="font-mono text-sm text-muted-foreground">{order.id}</p>
           <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold md:text-3xl">
-            {order.type === 'donation' ? 'Donation order' : 'Pickup order'}
+            {order.type === 'donation' ? 'Donation order' : order.deliveryAddress ? 'Delivery order' : 'Pickup order'}
             <StatusBadge status={order.status} />
           </h1>
           <p className="text-sm text-muted-foreground">Placed {formatDateTime(order.createdAt)}</p>
@@ -87,7 +87,7 @@ export function OrderDetailView({ id }: { id: string }) {
               onConfirm={() => cancel(order.id)}
             />
           )}
-          {order.type === 'self' && order.status === 'Ready for Pickup' && (
+          {order.type === 'self' && !order.deliveryAddress && order.status === 'Ready for Pickup' && (
             <Button onClick={() => pickup(order.id)} disabled={pickingUp}>
               <CircleCheck data-icon="inline-start" />
               Confirm pickup
@@ -169,6 +169,25 @@ export function OrderDetailView({ id }: { id: string }) {
               </p>
             )}
           </Panel>
+
+          {order.deliveryAddress && (
+            <Panel title="Delivery">
+              <p className="flex items-start gap-2 text-sm">
+                <House className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-semibold">{order.deliveryAddress.recipient} · {order.deliveryAddress.phone}</span>
+                  <span className="text-pretty text-muted-foreground">{order.deliveryAddress.address}</span>
+                  {order.deliveryAddress.note && <span className="text-muted-foreground">Note: {order.deliveryAddress.note}</span>}
+                </span>
+              </p>
+              {order.handoverCode && order.status !== 'Completed' && order.status !== 'Cancelled' && (
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-accent p-3 text-accent-foreground">
+                  <span className="text-sm">Give this code to the courier on arrival</span>
+                  <span className="font-mono text-2xl font-bold tracking-widest tabular-nums">{order.handoverCode}</span>
+                </div>
+              )}
+            </Panel>
+          )}
         </div>
       </div>
     </div>

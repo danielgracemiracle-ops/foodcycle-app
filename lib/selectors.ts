@@ -29,11 +29,11 @@ export function cartLines(db: Db, userId: string) {
     .filter((l): l is NonNullable<typeof l> => l !== null)
 }
 
-/** Donations add one courier delivery fee per restaurant; purchases are picked up for free. */
-export function cartTotals(lines: ReturnType<typeof cartLines>, type: Order['type'] = 'self') {
+/** Courier orders (donations, or personal orders with delivery) add one delivery fee per restaurant; pickups are free. */
+export function cartTotals(lines: ReturnType<typeof cartLines>, type: Order['type'] = 'self', delivered = false) {
   const subtotal = lines.reduce((s, l) => s + l.food.originalPrice * l.item.quantity, 0)
   const food = lines.reduce((s, l) => s + l.food.price * l.item.quantity, 0)
-  const deliveryFee = type === 'donation' ? donationDeliveryFees(lines.map((l) => l.restaurant.id), lines.map((l) => l.restaurant)) : 0
+  const deliveryFee = type === 'donation' || delivered ? donationDeliveryFees(lines.map((l) => l.restaurant.id), lines.map((l) => l.restaurant)) : 0
   return { subtotal, discount: subtotal - food, deliveryFee, total: food + deliveryFee, count: lines.reduce((s, l) => s + l.item.quantity, 0) }
 }
 

@@ -1,13 +1,15 @@
 'use client'
 
-import { BadgeCheck, HandHeart, MapPin, ShoppingBag, ShoppingCart, User as UserIcon, Utensils } from 'lucide-react'
+import { BadgeCheck, Bike, HandHeart, MapPin, ShoppingBag, ShoppingCart, Store, User as UserIcon, Utensils } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type { OrderType } from '@/types'
+import type { DeliveryAddress, OrderType } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { cartLines, cartTotals } from '@/lib/selectors'
+import { validateDeliveryAddress } from '@/lib/delivery'
 import { pickupLabel } from '@/lib/format'
+import { DEFAULT_PIN, DeliveryAddressForm } from './delivery-address-form'
 import { cn } from '@/lib/utils'
 import { saveCheckoutDraft } from '@/services/order-service'
 import { ButtonLink } from '@/components/shared/button-link'
@@ -27,13 +29,17 @@ export function CheckoutView({ initialType }: { initialType: OrderType }) {
   const [type, setType] = useState<OrderType>(saved?.type ?? initialType)
   const [institutionId, setInstitutionId] = useState<string | undefined>(saved?.institutionId)
   const [message, setMessage] = useState(saved?.message ?? '')
+  const [fulfillment, setFulfillment] = useState<'pickup' | 'delivery'>(saved?.deliveryAddress ? 'delivery' : 'pickup')
+  const [address, setAddress] = useState<DeliveryAddress | undefined>(saved?.deliveryAddress)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string>()
 
   if (!hydrated || !user) return <div className="h-80 animate-pulse rounded-3xl bg-muted" />
 
+  const delivered = type === 'self' && fulfillment === 'delivery'
+  const addressValue: DeliveryAddress = address ?? { recipient: user.name, phone: user.phone ?? '', address: '', ...DEFAULT_PIN }
   const lines = cartLines(db, user.id)
-  const totals = cartTotals(lines, type)
+  const totals = cartTotals(lines, type, delivered)
   const institutions = db.institutions.filter((i) => i.verification === 'approved' && i.acceptingDonations)
   const notDonatable = lines.filter((l) => !l.food.donationAvailable)
   const restaurants = [...new Map(lines.map((l) => [l.restaurant.id, l.restaurant])).values()]
@@ -52,9 +58,18 @@ export function CheckoutView({ initialType }: { initialType: OrderType }) {
   const submit = async () => {
     setError(undefined)
     if (type === 'donation' && !institutionId) return setError('Please choose a social institution to receive your donation.')
+    if (delivered) {
+      const invalid = validateDeliveryAddress(addressValue)
+      if (invalid) return setError(invalid)
+    }
     setSubmitting(true)
     try {
-      await saveCheckoutDraft({ type, institutionId: type === 'donation' ? institutionId : undefined, message: type === 'donation' ? message : undefined })
+      await saveCheckoutDraft({
+        type,
+        institutionId: type === 'donation' ? institutionId : undefined,
+        message: type === 'donation' ? message : undefined,
+        deliveryAddress: delivered ? addressValue : undefined,
+      })
       router.push('/payment')
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not continue to payment'
@@ -82,7 +97,7 @@ export function CheckoutView({ initialType }: { initialType: OrderType }) {
             </div>
           </Panel>
 
-          <Panel title="Pickup information">
+          <Panel title={type === 'self' && !delivered ? 'Pickup information' : 'Courier picks up from'}>
             <ul className="flex flex-col gap-3">
               {restaurants.map((r) => {
                 const foods = lines.filter((l) => l.restaurant.id === r.id).map((l) => l.food)
@@ -106,7 +121,7 @@ export function CheckoutView({ initialType }: { initialType: OrderType }) {
           <Panel title="How will this food be used?">
             <div role="radiogroup" aria-label="Food usage" className="grid gap-3 sm:grid-cols-2">
               {([
-                { value: 'self', icon: Utensils, title: 'For Myself', body: 'Pick it up and enjoy it yourself.' },
+                { value: 'self', icon: Utensils, title: 'For Myself', body: 'Pick it up or have it delivered to you.' },
                 { value: 'donation', icon: HandHeart, title: 'Donate', body: 'Buy it for a verified social institution.' },
               ] as const).map((o) => (
                 <button
@@ -138,6 +153,50 @@ export function CheckoutView({ initialType }: { initialType: OrderType }) {
               </p>
             )}
           </Panel>
+
+          {type === 'self' && (
+            <Panel title="Pickup or delivery?">
+              <div role="radiogroup" aria-label="Fulfillment" className="grid gap-3 sm:grid-cols-2">
+                {([
+                  { value: 'pickup', icon: Store, title: 'Pick up myself', body: 'Free. Collect it at the restaurant.' },
+                  { value: 'delivery', icon: Bike, title: 'Deliver to me', body: 'A courier brings it to your address.' },
+                ] as const).map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={fulfillment === o.value}
+                    onClick={() => {
+                      setFulfillment(o.value)
+                      setError(undefined)
+                    }}
+                    className={cn(
+                      'flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-colors',
+                      fulfillment === o.value ? 'border-primary bg-accent/60' : 'border-border hover:border-primary/40',
+                    )}
+                  >
+                    <o.icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="font-semibold">{o.title}</span>
+                      <span className="text-sm text-muted-foreground">{o.body}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Panel>
+          )}
+
+          {delivered && (
+            <Panel title="Delivery address" description="Pin the exact drop-off point so the courier can find you.">
+              <DeliveryAddressForm
+                value={addressValue}
+                onChange={(next) => {
+                  setAddress(next)
+                  setError(undefined)
+                }}
+              />
+            </Panel>
+          )}
 
           {type === 'donation' && (
             <Panel title="Choose a social institution" description="Only verified institutions currently accepting donations are shown.">
@@ -196,7 +255,7 @@ export function CheckoutView({ initialType }: { initialType: OrderType }) {
 
         <Panel title="Order summary" className="lg:sticky lg:top-24 lg:self-start">
           <SummaryLines lines={lines} />
-          <SummaryTotals totals={totals} />
+          <SummaryTotals totals={totals} toCustomer={delivered} />
           {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
           <Button size="lg" onClick={submit} disabled={submitting || (type === 'donation' && notDonatable.length > 0)}>
             <ShoppingBag data-icon="inline-start" />

@@ -57,7 +57,9 @@ export function scopeForViewer(db: Db): Db {
         (myRestaurant && o.restaurantId === myRestaurant) ||
         (o.donationId !== undefined && visibleDonationIds.has(o.donationId)),
     ).map((o) =>
-      o.handoverCode && !(myInstitution && donations.some((d) => d.id === o.donationId && d.institutionId === myInstitution))
+      o.handoverCode &&
+      !(myInstitution && donations.some((d) => d.id === o.donationId && d.institutionId === myInstitution)) &&
+      !(o.type === 'self' && id && o.customerId === id)
         ? { ...o, handoverCode: undefined }
         : o,
     ),

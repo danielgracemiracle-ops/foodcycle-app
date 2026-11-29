@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import type { PoolClient } from 'pg'
 import type { Db } from '@/types'
 import { createSeed, DEMO_COURIER } from '@/data/seed'
+import { ensureCourierDemo } from '@/data/courier-demo'
 import { auth } from '@/lib/auth'
 import { pool } from '@/lib/db'
 import { dbContext, type DbContext, type Sequence } from './services/mock-db'
@@ -31,6 +32,7 @@ function normalize(doc: Db): Db {
     doc.users.push({ ...DEMO_COURIER })
   }
   refreshDemoFoods(doc)
+  ensureCourierDemo(doc)
   return doc
 }
 

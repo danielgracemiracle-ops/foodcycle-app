@@ -26,10 +26,10 @@ export function validateCart(db: Db, userId: string, stockHeld = false) {
 }
 
 /** Prices always come from the server's food records, never from the browser. */
-export function cartTotal(db: Db, userId: string, type: Order['type'] = 'self') {
+export function cartTotal(db: Db, userId: string, type: Order['type'] = 'self', delivered = false) {
   const cart = db.carts[userId] ?? []
   const food = cart.reduce((s, c) => s + (db.foods.find((f) => f.id === c.foodId)?.price ?? 0) * c.quantity, 0)
-  if (type !== 'donation') return food
+  if (type !== 'donation' && !delivered) return food
   const restaurantIds = cart.map((c) => db.foods.find((f) => f.id === c.foodId)?.restaurantId).filter((id): id is string => !!id)
   return food + donationDeliveryFees(restaurantIds, db.restaurants)
 }
@@ -104,7 +104,7 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
     await markUnfulfilled(row, e instanceof ServiceError ? e.message : 'An item became unavailable.')
     return { status: 'unfulfilled' as const, orderIds: [] }
   }
-  if (cartTotal(db, userId, draft.type) !== row.amount) {
+  if (cartTotal(db, userId, draft.type, !!draft.deliveryAddress) !== row.amount) {
     await markUnfulfilled(row, 'Prices changed while the payment was in progress.')
     return { status: 'unfulfilled' as const, orderIds: [] }
   }
@@ -176,7 +176,9 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
         reviewed: false,
         createdAt: now,
       }
-      if (draft.type === 'donation') order.deliveryFee = deliveryFeeFor(d.restaurants.find((r) => r.id === restaurantId))
+      if (draft.type === 'self' && draft.deliveryAddress) order.deliveryAddress = draft.deliveryAddress
+      if (draft.type === 'donation' || order.deliveryAddress)
+        order.deliveryFee = deliveryFeeFor(d.restaurants.find((r) => r.id === restaurantId))
 
       const restaurant = d.restaurants.find((r) => r.id === restaurantId)
       if (draft.type === 'donation' && draft.institutionId) {

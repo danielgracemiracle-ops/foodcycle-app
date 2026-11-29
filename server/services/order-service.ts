@@ -12,7 +12,7 @@ import { delay, notify, notifyAdmins, requireUser, ServiceError, uid } from './u
 import { REFUND_REASON_MAX, REFUND_REASON_MIN, REFUND_WINDOW_HOURS, refundDeadline, type UploadedRefundPhoto } from '@/lib/refund'
 import { verifyRefundPhotos } from '../refund-photos'
 import { limit, RULES } from '../rate-limit'
-import { isOpenDeliveryJob } from '@/lib/delivery'
+import { cleanDeliveryAddress, isOpenDeliveryJob, needsCourier, validateDeliveryAddress } from '@/lib/delivery'
 
 /** Any cart change invalidates the reserved stock, so the customer must check out again. */
 function dropCheckoutHold(userId: string) {
@@ -98,6 +98,12 @@ export async function saveCheckoutDraft(draft: CheckoutDraft) {
       throw new ServiceError(`${notDonatable.map((f) => f.name).join(', ')} cannot be donated. Remove it or buy for yourself.`)
     if (draft.message && draft.message.length > 200) throw new ServiceError('Donation message must be 200 characters or fewer.')
   }
+  let deliveryAddress: CheckoutDraft['deliveryAddress']
+  if (draft.type === 'self' && draft.deliveryAddress) {
+    const invalid = validateDeliveryAddress(draft.deliveryAddress)
+    if (invalid) throw new ServiceError(invalid)
+    deliveryAddress = cleanDeliveryAddress(draft.deliveryAddress)
+  }
 
   const holdKey = crypto.randomUUID()
   let hold: { expiresAt: string }
@@ -112,7 +118,7 @@ export async function saveCheckoutDraft(draft: CheckoutDraft) {
     throw e
   }
   commit((d) => {
-    d.checkoutDrafts[user.id] = { ...draft, holdKey, holdExpiresAt: hold.expiresAt }
+    d.checkoutDrafts[user.id] = { ...draft, deliveryAddress, holdKey, holdExpiresAt: hold.expiresAt }
   })
 }
 
@@ -125,7 +131,7 @@ function activeCheckout(userId: string) {
   const minutesLeft = Math.floor((new Date(draft.holdExpiresAt).getTime() - Date.now()) / 60_000)
   if (minutesLeft < 1) throw new ServiceError('Your 10-minute stock hold has expired. Please go back to checkout to reserve the food again.')
   const cart = validateCart(db, userId, true)
-  return { db, draft, cart, total: cartTotal(db, userId, draft.type), minutesLeft }
+  return { db, draft, cart, total: cartTotal(db, userId, draft.type, !!draft.deliveryAddress), minutesLeft }
 }
 
 export async function listPaymentChannels(): Promise<PaymentChannel[]> {
@@ -346,8 +352,8 @@ export async function advanceOrder(orderId: string) {
     const order = d.orders.find((o) => o.id === orderId)
     if (!order) throw new ServiceError('Order not found.')
     if (order.restaurantId !== user.restaurantId) throw new ServiceError('You can only manage your own orders.')
-    if (order.type === 'donation' && (order.status === 'Ready for Pickup' || order.status === 'Picked Up'))
-      throw new ServiceError('A courier handles the pickup and delivery of donation orders.')
+    if (needsCourier(order) && (order.status === 'Ready for Pickup' || order.status === 'Picked Up'))
+      throw new ServiceError('A courier handles the pickup and delivery of this order.')
     advance(d, order)
   })
 }
@@ -365,12 +371,16 @@ export async function claimDelivery(orderId: string) {
     if (!isOpenDeliveryJob(order)) throw new ServiceError('This delivery is no longer available.')
     order.courierId = user.id
     order.handoverCode = String(randomInt(0, 10000)).padStart(4, '0')
-    const donation = d.donations.find((x) => x.id === order.donationId)
-    const institution = d.institutions.find((i) => i.id === donation?.institutionId)
-    notify(d, institution?.ownerId, 'donation', 'Handover code', `Give code ${order.handoverCode} to the courier when ${order.id} arrives.`, '/institution/donations')
     const restaurant = d.restaurants.find((r) => r.id === order.restaurantId)
     notify(d, restaurant?.ownerId, 'order', 'Courier on the way', `${user.name} will pick up ${order.id}.`, '/restaurant/orders')
-    notify(d, order.customerId, 'donation', 'Courier assigned', `${user.name} will deliver your donation ${order.id}.`, '/donations')
+    if (order.type === 'donation') {
+      const donation = d.donations.find((x) => x.id === order.donationId)
+      const institution = d.institutions.find((i) => i.id === donation?.institutionId)
+      notify(d, institution?.ownerId, 'donation', 'Handover code', `Give code ${order.handoverCode} to the courier when ${order.id} arrives.`, '/institution/donations')
+      notify(d, order.customerId, 'donation', 'Courier assigned', `${user.name} will deliver your donation ${order.id}.`, '/donations')
+    } else {
+      notify(d, order.customerId, 'order', 'Courier assigned', `${user.name} will deliver ${order.id}. Give code ${order.handoverCode} to the courier on arrival.`, `/orders/${order.id}`)
+    }
   })
 }
 
@@ -383,12 +393,12 @@ export async function advanceDelivery(orderId: string, code?: string) {
   commit((d) => {
     const order = d.orders.find((o) => o.id === orderId)
     if (!order || order.courierId !== user.id) throw new ServiceError('Delivery not found.')
-    if (order.type !== 'donation') throw new ServiceError('Only donation orders are delivered by couriers.')
+    if (!needsCourier(order)) throw new ServiceError('This order is picked up by the customer.')
     if (order.status !== 'Ready for Pickup' && order.status !== 'Picked Up')
       throw new ServiceError('This delivery cannot be updated further.')
     // Orders claimed before handover codes existed have none, so they can still be completed.
     if (order.status === 'Picked Up' && order.handoverCode) {
-      if (!entered) throw new ServiceError('Ask the institution for the 4-digit handover code.')
+      if (!entered) throw new ServiceError('Ask the recipient for the 4-digit handover code.')
       if (entered !== order.handoverCode) throw new ServiceError('That handover code is not correct.')
     }
     advance(d, order)
