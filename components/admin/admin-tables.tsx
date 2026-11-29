@@ -61,9 +61,9 @@ export function AdminUsersView() {
           <TableHeader>
             <TableRow>
               <TableHead>User</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Joined</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead className="hidden sm:table-cell">Role</TableHead>
+              <TableHead className="hidden md:table-cell">Joined</TableHead>
+              <TableHead className="hidden sm:table-cell">Status</TableHead>
               <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -75,13 +75,17 @@ export function AdminUsersView() {
                     <EntityAvatar name={u.name} src={u.avatarUrl} size="sm" />
                     <div className="min-w-0">
                       <p className="truncate font-medium">{u.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                      <p className="max-w-40 truncate text-xs text-muted-foreground sm:max-w-none">{u.email}</p>
+                      <div className="mt-1 flex items-center gap-2 sm:hidden">
+                        <span className="text-xs capitalize text-muted-foreground">{u.role}</span>
+                        <StatusBadge status={u.status} />
+                      </div>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell><Badge variant="outline" className="capitalize">{u.role}</Badge></TableCell>
-                <TableCell className="whitespace-nowrap">{formatDate(u.createdAt)}</TableCell>
-                <TableCell><StatusBadge status={u.status} /></TableCell>
+                <TableCell className="hidden sm:table-cell"><Badge variant="outline" className="capitalize">{u.role}</Badge></TableCell>
+                <TableCell className="hidden whitespace-nowrap md:table-cell">{formatDate(u.createdAt)}</TableCell>
+                <TableCell className="hidden sm:table-cell"><StatusBadge status={u.status} /></TableCell>
                 <TableCell className="text-right">
                   {u.role === 'admin' ? null : u.status === 'active' ? (
                     <ConfirmDialog
@@ -136,9 +140,9 @@ export function AdminRestaurantsView() {
           <TableHeader>
             <TableRow>
               <TableHead>Restaurant</TableHead>
-              <TableHead>City</TableHead>
-              <TableHead className="text-right">Rating</TableHead>
-              <TableHead className="text-right">Listings</TableHead>
+              <TableHead className="hidden md:table-cell">City</TableHead>
+              <TableHead className="hidden text-right lg:table-cell">Rating</TableHead>
+              <TableHead className="hidden text-right lg:table-cell">Listings</TableHead>
               <TableHead>Documents</TableHead>
               <TableHead>Verification</TableHead>
               <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
@@ -152,15 +156,17 @@ export function AdminRestaurantsView() {
                     <EntityAvatar name={r.name} color={r.logoColor} size="sm" />
                     <div className="min-w-0">
                       <p className="truncate font-medium">{r.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{r.email}</p>
+                      <p className="max-w-40 truncate text-xs text-muted-foreground sm:max-w-none">{r.email}</p>
+                      <p className="text-xs text-muted-foreground md:hidden">{r.city}</p>
+                      <div className="mt-1 sm:hidden"><StatusBadge status={r.verification} /></div>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>{r.city}</TableCell>
-                <TableCell className="text-right tabular-nums">{r.rating.toFixed(1)}</TableCell>
-                <TableCell className="text-right tabular-nums">{db.foods.filter((f) => f.restaurantId === r.id).length}</TableCell>
+                <TableCell className="hidden md:table-cell">{r.city}</TableCell>
+                <TableCell className="hidden text-right tabular-nums lg:table-cell">{r.rating.toFixed(1)}</TableCell>
+                <TableCell className="hidden text-right tabular-nums lg:table-cell">{db.foods.filter((f) => f.restaurantId === r.id).length}</TableCell>
                 <TableCell><LegalDocumentsDialog name={r.name} legal={r.legal} /></TableCell>
-                <TableCell><StatusBadge status={r.verification} /></TableCell>
+                <TableCell className="hidden sm:table-cell"><StatusBadge status={r.verification} /></TableCell>
                 <TableCell className="text-right"><VerificationActions status={r.verification} onSet={(v) => verify(r.id, v)} /></TableCell>
               </TableRow>
             ))}
@@ -187,9 +193,9 @@ export function AdminInstitutionsView() {
           <TableHeader>
             <TableRow>
               <TableHead>Institution</TableHead>
-              <TableHead>City</TableHead>
-              <TableHead className="text-right">Meals needed</TableHead>
-              <TableHead className="text-right">Donations</TableHead>
+              <TableHead className="hidden md:table-cell">City</TableHead>
+              <TableHead className="hidden text-right lg:table-cell">Meals needed</TableHead>
+              <TableHead className="hidden text-right lg:table-cell">Donations</TableHead>
               <TableHead>Documents</TableHead>
               <TableHead>Verification</TableHead>
               <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
@@ -200,13 +206,15 @@ export function AdminInstitutionsView() {
               <TableRow key={i.id}>
                 <TableCell>
                   <p className="font-medium">{i.name}</p>
-                  <p className="text-xs text-muted-foreground">{i.email}</p>
+                  <p className="max-w-40 truncate text-xs text-muted-foreground sm:max-w-none">{i.email}</p>
+                  <p className="text-xs text-muted-foreground md:hidden">{i.city}</p>
+                  <div className="mt-1 sm:hidden"><StatusBadge status={i.verification} /></div>
                 </TableCell>
-                <TableCell>{i.city}</TableCell>
-                <TableCell className="text-right tabular-nums">{i.mealsNeeded}</TableCell>
-                <TableCell className="text-right tabular-nums">{db.donations.filter((d) => d.institutionId === i.id).length}</TableCell>
+                <TableCell className="hidden md:table-cell">{i.city}</TableCell>
+                <TableCell className="hidden text-right tabular-nums lg:table-cell">{i.mealsNeeded}</TableCell>
+                <TableCell className="hidden text-right tabular-nums lg:table-cell">{db.donations.filter((d) => d.institutionId === i.id).length}</TableCell>
                 <TableCell><LegalDocumentsDialog name={i.name} legal={i.legal} /></TableCell>
-                <TableCell><StatusBadge status={i.verification} /></TableCell>
+                <TableCell className="hidden sm:table-cell"><StatusBadge status={i.verification} /></TableCell>
                 <TableCell className="text-right"><VerificationActions status={i.verification} onSet={(v) => verify(i.id, v)} /></TableCell>
               </TableRow>
             ))}
