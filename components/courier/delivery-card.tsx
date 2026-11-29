@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Building2, MapPin, Package, Store } from 'lucide-react'
 import type { Db, Order } from '@/types'
 import { useAction } from '@/hooks/use-db'
@@ -9,6 +10,8 @@ import { deliveryStage } from '@/lib/delivery'
 import { advanceDelivery, claimDelivery, releaseDelivery } from '@/services/order-service'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 const STAGE_LABEL = {
   open: 'Available',
@@ -21,6 +24,7 @@ export function DeliveryCard({ order, db, mode }: { order: Order; db: Db; mode: 
   const [claim, claiming] = useAction(claimDelivery, { success: 'Delivery accepted' })
   const [advance, advancing] = useAction(advanceDelivery, { success: 'Delivery updated' })
   const [release, releasing] = useAction(releaseDelivery, { success: 'Delivery released' })
+  const [code, setCode] = useState('')
 
   const restaurant = db.restaurants.find((r) => r.id === order.restaurantId)
   const donation = db.donations.find((d) => d.id === order.donationId)
@@ -102,9 +106,33 @@ export function DeliveryCard({ order, db, mode }: { order: Order; db: Db; mode: 
             </>
           )}
           {stage === 'transit' && (
-            <Button size="sm" disabled={advancing} onClick={() => advance(order.id)}>
-              Confirm delivered
-            </Button>
+            <form
+              className="flex w-full items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                advance(order.id, code)
+              }}
+            >
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Label htmlFor={`handover-${order.id}`} className="text-xs">
+                  Handover code from the institution
+                </Label>
+                <Input
+                  id={`handover-${order.id}`}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{4}"
+                  maxLength={4}
+                  placeholder="0000"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  className="h-10 font-mono text-base tracking-widest tabular-nums"
+                />
+              </div>
+              <Button type="submit" className="h-10" disabled={advancing || code.length !== 4}>
+                Confirm delivered
+              </Button>
+            </form>
           )}
         </footer>
       )}

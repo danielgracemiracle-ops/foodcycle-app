@@ -5,6 +5,7 @@ import type { RefundPhoto } from '@/types'
 import { MAX_REFUND_PHOTO_BYTES, type UploadedRefundPhoto } from '@/lib/refund'
 import { readAppDb } from '@/server/runtime'
 import { sniffType } from '@/server/legal-docs'
+import { limit, RateLimitError, RULES } from '@/server/rate-limit'
 import { isRefundPhotoPath, refundPhotoPath, signRefundPhoto } from '@/server/refund-photos'
 
 export const runtime = 'nodejs'
@@ -29,6 +30,12 @@ export async function POST(req: NextRequest) {
   const { user } = await currentUser()
   if (!user) return fail('Please log in.', 401)
   if (user.role !== 'customer') return fail('Only customers can upload refund photos.', 403)
+  try {
+    await limit(RULES.upload, user.id, req.headers)
+  } catch (error) {
+    if (error instanceof RateLimitError) return fail(error.message, 429)
+    throw error
+  }
 
   let form: FormData
   try {

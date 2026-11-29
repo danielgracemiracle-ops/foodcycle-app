@@ -16,7 +16,9 @@ export async function POST(request: NextRequest) {
   const signature = field('signature')
   const resultCode = field('resultCode')
 
-  if (!merchantOrderId || !signature || !/^FC-\d+$/.test(merchantOrderId)) return new NextResponse('Bad request', { status: 400 })
+  if (!/^FC-\d+$/.test(merchantOrderId) || !/^[a-f0-9]{64}$/i.test(signature) || !/^\d+$/.test(amount)) {
+    return new NextResponse('Bad request', { status: 400 })
+  }
   if (!verifyCallbackSignature({ merchantCode, amount, merchantOrderId, signature })) {
     console.error('[duitku] invalid callback signature', merchantOrderId)
     return new NextResponse('Invalid signature', { status: 401 })
@@ -25,6 +27,9 @@ export async function POST(request: NextRequest) {
   try {
     await withAppDb(async () => {
       const check = await checkTransaction(merchantOrderId)
+      if (check.status === 'paid' && check.amount !== Number(amount)) {
+        console.error('[duitku] callback amount differs from status check', merchantOrderId, amount, check.amount)
+      }
       if (check.status === 'paid') await fulfillPayment(merchantOrderId, check)
       else if (check.status === 'failed' || resultCode === '02') await markPaymentFailed(merchantOrderId)
     })

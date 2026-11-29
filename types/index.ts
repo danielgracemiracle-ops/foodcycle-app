@@ -202,6 +202,8 @@ export interface Order {
   courierId?: string
   /** Delivery fee paid by the donor on top of the food total (donation orders only). */
   deliveryFee?: number
+  /** 4-digit code only the receiving institution sees; the courier enters it to finish the delivery. */
+  handoverCode?: string
   reviewed: boolean
   createdAt: string
 }

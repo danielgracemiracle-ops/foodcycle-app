@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import { headers } from 'next/headers'
 import type { CheckoutDraft, Db, Donation, DonationStatus, Order, OrderStatus } from '@/types'
 import { isPurchasable } from '@/lib/recommendation'
@@ -10,6 +11,7 @@ import { holdCheckout, refreshStock, releaseCheckout, returnStock } from './stoc
 import { delay, notify, notifyAdmins, requireUser, ServiceError, uid } from './utils'
 import { REFUND_REASON_MAX, REFUND_REASON_MIN, REFUND_WINDOW_HOURS, refundDeadline, type UploadedRefundPhoto } from '@/lib/refund'
 import { verifyRefundPhotos } from '../refund-photos'
+import { limit, RULES } from '../rate-limit'
 import { isOpenDeliveryJob } from '@/lib/delivery'
 
 /** Any cart change invalidates the reserved stock, so the customer must check out again. */
@@ -362,6 +364,10 @@ export async function claimDelivery(orderId: string) {
     if (order.courierId && order.courierId !== user.id) throw new ServiceError('Another courier already took this delivery.')
     if (!isOpenDeliveryJob(order)) throw new ServiceError('This delivery is no longer available.')
     order.courierId = user.id
+    order.handoverCode = String(randomInt(0, 10000)).padStart(4, '0')
+    const donation = d.donations.find((x) => x.id === order.donationId)
+    const institution = d.institutions.find((i) => i.id === donation?.institutionId)
+    notify(d, institution?.ownerId, 'donation', 'Handover code', `Give code ${order.handoverCode} to the courier when ${order.id} arrives.`, '/institution/donations')
     const restaurant = d.restaurants.find((r) => r.id === order.restaurantId)
     notify(d, restaurant?.ownerId, 'order', 'Courier on the way', `${user.name} will pick up ${order.id}.`, '/restaurant/orders')
     notify(d, order.customerId, 'donation', 'Courier assigned', `${user.name} will deliver your donation ${order.id}.`, '/donations')
@@ -369,15 +375,22 @@ export async function claimDelivery(orderId: string) {
 }
 
 /** Courier confirms pickup at the restaurant, then delivery at the institution. */
-export async function advanceDelivery(orderId: string) {
+export async function advanceDelivery(orderId: string, code?: string) {
   await delay(300)
   const user = requireUser('courier')
+  const entered = typeof code === 'string' ? code.trim() : ''
+  if (entered) await limit(RULES.handover, user.id)
   commit((d) => {
     const order = d.orders.find((o) => o.id === orderId)
     if (!order || order.courierId !== user.id) throw new ServiceError('Delivery not found.')
     if (order.type !== 'donation') throw new ServiceError('Only donation orders are delivered by couriers.')
     if (order.status !== 'Ready for Pickup' && order.status !== 'Picked Up')
       throw new ServiceError('This delivery cannot be updated further.')
+    // Orders claimed before handover codes existed have none, so they can still be completed.
+    if (order.status === 'Picked Up' && order.handoverCode) {
+      if (!entered) throw new ServiceError('Ask the institution for the 4-digit handover code.')
+      if (entered !== order.handoverCode) throw new ServiceError('That handover code is not correct.')
+    }
     advance(d, order)
   })
 }
@@ -391,6 +404,7 @@ export async function releaseDelivery(orderId: string) {
     if (!order || order.courierId !== user.id) throw new ServiceError('Delivery not found.')
     if (order.status !== 'Ready for Pickup') throw new ServiceError('You can only release a delivery before pickup.')
     order.courierId = undefined
+    order.handoverCode = undefined
   })
 }
 
@@ -436,6 +450,7 @@ export async function cancelOrder(orderId: string) {
 /** Customer asks for money back on a received order (e.g. spoiled food); an admin reviews it. */
 export async function requestRefund(orderId: string, reason: string, photos: UploadedRefundPhoto[]) {
   const user = requireUser('customer')
+  await limit(RULES.refund, user.id)
   const text = typeof reason === 'string' ? reason.trim().slice(0, REFUND_REASON_MAX) : ''
   if (text.length < REFUND_REASON_MIN) throw new ServiceError(`Please describe the problem (at least ${REFUND_REASON_MIN} characters).`)
   const evidence = verifyRefundPhotos(user.id, photos)

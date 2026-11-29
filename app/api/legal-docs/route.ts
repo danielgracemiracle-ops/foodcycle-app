@@ -5,6 +5,7 @@ import type { LegalDocument } from '@/types'
 import { ALL_DOC_KINDS, MAX_DOC_BYTES, type DocKind, type UploadedDoc } from '@/lib/legal-docs'
 import { readAppDb } from '@/server/runtime'
 import { signDoc, sniffType } from '@/server/legal-docs'
+import { limit, RateLimitError, RULES } from '@/server/rate-limit'
 
 export const runtime = 'nodejs'
 
@@ -19,6 +20,12 @@ function isSameOrigin(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) return fail('Uploads must come from the FoodCycle app.', 403)
+  try {
+    await limit(RULES.upload, undefined, req.headers)
+  } catch (error) {
+    if (error instanceof RateLimitError) return fail(error.message, 429)
+    throw error
+  }
   let form: FormData
   try {
     form = await req.formData()
