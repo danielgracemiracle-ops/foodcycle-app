@@ -17,14 +17,16 @@ import { calculateQualityScore, calculateGrade, ratingToScore } from '@/lib/qual
 
 export const DB_VERSION = 5
 
-/** Demo credentials. In production this lives in Supabase Auth, never in client state. */
-export const DEMO_ACCOUNTS = [
+/** Development-only demo credentials; production login never accepts this fallback. */
+const DEVELOPMENT_DEMO_ACCOUNTS = [
   { role: 'customer', email: 'customer@foodcycle.id', password: 'password123', label: 'Customer' },
   { role: 'restaurant', email: 'restaurant@foodcycle.id', password: 'password123', label: 'Restaurant' },
   { role: 'institution', email: 'institution@foodcycle.id', password: 'password123', label: 'Social Institution' },
   { role: 'courier', email: 'courier@foodcycle.id', password: 'password123', label: 'Courier' },
   { role: 'admin', email: 'admin@foodcycle.id', password: 'password123', label: 'Admin' },
 ] as const
+
+export const DEMO_ACCOUNTS = process.env.NODE_ENV === 'production' ? [] : DEVELOPMENT_DEMO_ACCOUNTS
 
 export const DEMO_COURIER: User = {
   id: 'u-courier',
