@@ -60,7 +60,7 @@ export function PaymentSuccess({ orderIds }: { orderIds: string[] }) {
                 <span className="font-mono text-sm font-semibold">{o.id}</span>
                 <span className="text-sm tabular-nums">{formatRupiah(o.total)}</span>
               </div>
-              <p className="text-sm text-muted-foreground">{o.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}</p>
+              <p className="text-sm text-muted-foreground">{o.items.map((i) => `${i.quantity} pax ${i.name}`).join(', ')}</p>
               <p className="flex items-start gap-2 text-sm">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                 {restaurant?.name} · Pickup {pickupLabel(o.pickupStart, o.pickupEnd)}

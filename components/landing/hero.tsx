@@ -104,7 +104,7 @@ export function Hero() {
               <HandHeart className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-sm font-semibold leading-tight">12 meals donated</p>
+              <p className="text-sm font-semibold leading-tight">12 pax donated</p>
               <p className="text-xs text-muted-foreground">to Panti Asuhan Harapan today</p>
             </div>
           </div>

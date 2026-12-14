@@ -1,12 +1,12 @@
 'use client'
 
-import { HandHeart, Leaf, ShoppingBag } from 'lucide-react'
+import { HandHeart, Leaf, MapPin, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import type { User } from '@/types'
 import { useAction, useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { formatDate } from '@/lib/format'
 import { userImpact } from '@/lib/selectors'
-import { updateProfile } from '@/services/profile-service'
+import { updateProfile, updateRestaurant } from '@/services/profile-service'
 import { EntityAvatar } from '@/components/shared/entity-avatar'
 import { FormField } from '@/components/shared/form-field'
 import { PageHeader, Panel, StatCard } from '@/components/shared/page'
@@ -55,6 +55,46 @@ function ProfileForm({ user }: { user: User }) {
   )
 }
 
+function RestaurantLocationForm({ latitude, longitude }: { latitude?: number; longitude?: number }) {
+  const [lat, setLat] = useState(latitude === undefined ? '' : String(latitude))
+  const [lng, setLng] = useState(longitude === undefined ? '' : String(longitude))
+  const [message, setMessage] = useState('')
+  const [save, saving] = useAction(updateRestaurant, { success: 'Restaurant location saved' })
+  const capture = () => {
+    if (!navigator.geolocation) return setMessage('Location is not available in this browser.')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => { setLat(String(coords.latitude)); setLng(String(coords.longitude)); setMessage('Restaurant coordinates captured. Save to publish them.') },
+      () => setMessage('Location permission was denied or unavailable.'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  }
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    const latitudeValue = Number(lat)
+    const longitudeValue = Number(lng)
+    if (!lat.trim() || !lng.trim() || !Number.isFinite(latitudeValue) || !Number.isFinite(longitudeValue) || Math.abs(latitudeValue) > 90 || Math.abs(longitudeValue) > 180) {
+      setMessage('Enter valid latitude and longitude values.')
+      return
+    }
+    setMessage('')
+    save({ latitude: latitudeValue, longitude: longitudeValue })
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-sm leading-relaxed text-muted-foreground">Add your restaurant coordinates so customers can sort nearby food using their current location.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Latitude">{(field) => <Input {...field} type="number" step="any" value={lat} onChange={(event) => setLat(event.target.value)} />}</FormField>
+        <FormField label="Longitude">{(field) => <Input {...field} type="number" step="any" value={lng} onChange={(event) => setLng(event.target.value)} />}</FormField>
+      </div>
+      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" onClick={capture}><MapPin data-icon="inline-start" />Use this device location</Button>
+        <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save restaurant location'}</Button>
+      </div>
+    </form>
+  )
+}
+
 export function ProfileView() {
   const db = useDb()
   const user = useCurrentUser()
@@ -63,6 +103,7 @@ export function ProfileView() {
 
   const impact = userImpact(db, user.id)
   const orders = db.orders.filter((o) => o.customerId === user.id).length
+  const restaurant = user.role === 'restaurant' ? db.restaurants.find((item) => item.id === user.restaurantId) : undefined
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,7 +123,7 @@ export function ProfileView() {
       {user.role === 'customer' && (
         <div className="grid gap-3 sm:grid-cols-3">
           <StatCard label="Orders" value={orders} icon={ShoppingBag} />
-          <StatCard label="Meals rescued" value={impact.meals} icon={Leaf} />
+          <StatCard label="Pax rescued" value={impact.meals} icon={Leaf} />
           <StatCard label="Donations" value={impact.donations} icon={HandHeart} />
         </div>
       )}
@@ -90,6 +131,11 @@ export function ProfileView() {
       <Panel title="Personal information">
         <ProfileForm key={user.id} user={user} />
       </Panel>
+      {user.role === 'restaurant' && restaurant && (
+        <Panel title="Restaurant location" description="Coordinates power the customer nearby search and distance sorting.">
+          <RestaurantLocationForm key={`${restaurant.latitude ?? ''}-${restaurant.longitude ?? ''}`} latitude={restaurant.latitude} longitude={restaurant.longitude} />
+        </Panel>
+      )}
     </div>
   )
 }

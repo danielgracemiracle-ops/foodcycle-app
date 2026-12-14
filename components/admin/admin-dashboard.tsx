@@ -41,7 +41,7 @@ export function AdminDashboardView() {
         <StatCard label="Institutions" value={db.institutions.length} icon={Building2} />
         <StatCard label="Orders" value={db.orders.length} icon={Receipt} />
         <StatCard label="GMV" value={formatRupiah(gmv)} icon={Wallet} />
-        <StatCard label="Meals rescued" value={meals} icon={HandHeart} />
+        <StatCard label="Pax rescued" value={meals} icon={HandHeart} />
         <StatCard label="Food saved" value={`${wasteKg.toFixed(1)} kg`} icon={Leaf} />
         <StatCard label="Open complaints" value={openComplaints.length} icon={MessageSquareWarning} />
       </div>

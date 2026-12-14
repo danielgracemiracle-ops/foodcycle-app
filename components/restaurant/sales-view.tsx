@@ -54,7 +54,7 @@ export function SalesView() {
         <StatCard label={`Revenue (${days}d)`} value={formatRupiah(rangeRevenue)} icon={TrendingUp} />
         <StatCard label={`Orders (${days}d)`} value={rangeOrders} icon={Receipt} />
         <StatCard label="Lifetime revenue" value={formatRupiah(revenue)} icon={Banknote} />
-        <StatCard label="Meals sold" value={meals} icon={ShoppingBag} />
+        <StatCard label="Pax sold" value={meals} icon={ShoppingBag} />
       </div>
 
       <Panel title="Daily revenue">

@@ -46,7 +46,7 @@ export function RestaurantDashboardView() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total revenue" value={formatRupiah(revenue)} icon={Wallet} hint={`${paid.length} paid orders`} />
         <StatCard label="Orders to handle" value={pending.length + active.length} icon={ClipboardList} hint={`${pending.length} awaiting acceptance`} />
-        <StatCard label="Meals rescued" value={meals} icon={Leaf} hint={`${wasteKg.toFixed(1)} kg waste avoided`} />
+        <StatCard label="Pax rescued" value={meals} icon={Leaf} hint={`${wasteKg.toFixed(1)} kg waste avoided`} />
         <StatCard label="Rating" value={restaurant.rating.toFixed(1)} icon={Star} hint={`${restaurant.reviewCount} reviews`} />
       </div>
 
@@ -80,7 +80,7 @@ export function RestaurantDashboardView() {
                     <span className="text-xs text-muted-foreground">{timeLeftLabel(f.pickupEnd)}</span>
                   </div>
                   <span className={f.quantity <= 3 ? 'text-sm font-semibold text-destructive tabular-nums' : 'text-sm tabular-nums'}>
-                    {f.quantity} left
+                    {f.quantity} pax left
                   </span>
                 </li>
               ))}

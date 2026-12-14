@@ -81,6 +81,11 @@ export function NotificationsView() {
                   <span className={cn('text-sm', n.read ? 'font-medium' : 'font-bold')}>{n.title}</span>
                   <span className="text-sm leading-relaxed text-muted-foreground">{n.message}</span>
                   <span className="text-xs text-muted-foreground">{timeAgo(n.createdAt)}</span>
+                  {n.delivery && n.delivery.checkedAt && (
+                    <span className="text-xs text-muted-foreground" aria-label="Notification delivery history">
+                      Email: {n.delivery.email} · WhatsApp: {n.delivery.whatsapp}
+                    </span>
+                  )}
                 </span>
               </>
             )

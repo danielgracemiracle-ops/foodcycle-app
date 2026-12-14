@@ -17,7 +17,7 @@ import { QualityPill } from '@/components/shared/quality-score'
 import { RatingInline } from '@/components/shared/rating-stars'
 import { toast } from 'sonner'
 
-export function FoodCard({ food, reason, className }: { food: Food; reason?: string; className?: string }) {
+export function FoodCard({ food, reason, className, distanceKm }: { food: Food; reason?: string; className?: string; distanceKm?: number }) {
   const db = useDb()
   const user = useCurrentUser()
   const restaurant = db.restaurants.find((r) => r.id === food.restaurantId)
@@ -92,7 +92,7 @@ export function FoodCard({ food, reason, className }: { food: Food; reason?: str
           {restaurant && (
             <span className="hidden items-center gap-1 sm:inline-flex">
               <MapPin className="size-3.5" aria-hidden="true" />
-              {restaurant.distanceKm.toFixed(1)} km
+              {(distanceKm ?? restaurant.distanceKm).toFixed(1)} km
             </span>
           )}
           <span className="inline-flex items-center gap-1">
@@ -106,7 +106,7 @@ export function FoodCard({ food, reason, className }: { food: Food; reason?: str
           <span className="hidden rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground sm:inline">{food.category}</span>
           {!soldOut && (
             <span className={cn('font-medium', food.quantity <= 2 ? 'text-destructive' : 'text-muted-foreground')}>
-              {food.quantity} left
+              {food.quantity} pax
             </span>
           )}
           {food.donationAvailable && (

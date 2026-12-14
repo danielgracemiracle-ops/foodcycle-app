@@ -139,7 +139,7 @@ export function OrderDetailView({ id }: { id: string }) {
                   <img src={i.image || '/placeholder.svg'} alt="" className="size-12 rounded-lg object-cover" />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium">{i.name}</span>
-                    <span className="text-xs text-muted-foreground">{i.quantity} x {formatRupiah(i.price)}</span>
+                    <span className="text-xs text-muted-foreground">{i.quantity} pax × {formatRupiah(i.price)} each</span>
                   </div>
                   <span className="text-sm font-semibold tabular-nums">{formatRupiah(i.price * i.quantity)}</span>
                 </li>

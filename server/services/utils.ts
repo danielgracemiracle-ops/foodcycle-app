@@ -47,6 +47,7 @@ export function notify(
     href,
     read: false,
     createdAt: new Date().toISOString(),
+    delivery: { email: 'pending', whatsapp: 'pending' },
   }
   draft.notifications.unshift(n)
 }

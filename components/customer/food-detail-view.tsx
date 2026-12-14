@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
-import { calculateGrade, discountPercent } from '@/lib/quality'
+import { calculateFoodGrade, calculateGrade, discountPercent } from '@/lib/quality'
 import { isPurchasable } from '@/lib/recommendation'
 import { formatDate, formatRupiah, pickupLabel, timeLeftLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -48,6 +48,7 @@ export function FoodDetailView({ id }: { id: string }) {
   }
 
   const grade = calculateGrade(food)
+  const gradeMetrics = calculateFoodGrade(food)
   const health = calculateHealthScore(food)
   const discount = discountPercent(food.originalPrice, food.price)
   const available = isPurchasable(food)
@@ -68,7 +69,7 @@ export function FoodDetailView({ id }: { id: string }) {
     setAdding(true)
     try {
       await addToCart(food.id, qty, mode === 'donate')
-      if (mode === 'cart') toast.success(`${qty}x ${food.name} added to cart`)
+      if (mode === 'cart') toast.success(`${qty} pax of ${food.name} added to cart`)
       else router.push(mode === 'donate' ? '/checkout?type=donation' : '/checkout')
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not add to cart')
@@ -127,7 +128,7 @@ export function FoodDetailView({ id }: { id: string }) {
             <div className="flex flex-col gap-1 rounded-2xl border bg-card p-4">
               <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><Package className="size-3.5" aria-hidden="true" /> Available</dt>
               <dd className={cn('text-sm font-semibold', food.quantity <= 2 && 'text-destructive')}>
-                {food.quantity > 0 ? `${food.quantity} portion${food.quantity > 1 ? 's' : ''} left` : 'Sold out'}
+                {food.quantity > 0 ? `${food.quantity} pax available` : 'Sold out'}
               </dd>
               <dd className="text-xs text-muted-foreground">{food.soldCount} rescued so far</dd>
             </div>
@@ -138,7 +139,7 @@ export function FoodDetailView({ id }: { id: string }) {
               {available ? (
                 <>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm font-medium" id="qty-label">Quantity</span>
+                    <span className="text-sm font-medium" id="qty-label">Pax</span>
                     <div className="flex items-center gap-1 rounded-xl border p-1" role="group" aria-labelledby="qty-label">
                       <Button size="icon-sm" variant="ghost" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty((q) => q - 1)}>
                         <Minus />
@@ -177,6 +178,12 @@ export function FoodDetailView({ id }: { id: string }) {
 
           <Panel title="Food Grade">
             <GradeBadge grade={grade} size="lg" />
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div><dt className="text-muted-foreground">Reference duration</dt><dd className="font-semibold">{gradeMetrics.referenceHours} hours</dd></div>
+              <div><dt className="text-muted-foreground">Elapsed</dt><dd className="font-semibold">{gradeMetrics.elapsedHours.toFixed(1)} hours ({gradeMetrics.percentUsed}%)</dd></div>
+              <div><dt className="text-muted-foreground">Prepared</dt><dd className="font-semibold">{formatDate(food.preparedAt ?? food.createdAt)}</dd></div>
+              <div><dt className="text-muted-foreground">Storage</dt><dd className="font-semibold">{food.storageMethod ? `${food.storageMethod}, ${food.storageTempC}°C` : 'Not recorded for legacy listing'}</dd></div>
+            </dl>
             <GradeDisclaimer />
           </Panel>
 

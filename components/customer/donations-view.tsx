@@ -29,7 +29,7 @@ export function DonationsView() {
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Meals donated" value={meals} icon={Soup} />
+        <StatCard label="Pax donated" value={meals} icon={Soup} />
         <StatCard label="Donation value" value={formatRupiah(value)} icon={Wallet} />
         <StatCard label="Institutions helped" value={institutions} icon={HandHeart} />
       </div>

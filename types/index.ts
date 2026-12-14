@@ -4,10 +4,17 @@ export type Role = 'customer' | 'restaurant' | 'institution' | 'courier' | 'admi
 export type AccountStatus = 'active' | 'suspended'
 export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
 
-export const FOOD_CATEGORIES = ['Rice', 'Noodles', 'Bakery', 'Snacks', 'Drinks', 'Other'] as const
+export const FOOD_CATEGORIES = [
+  'Rice & Rice Dishes', 'Meat & Poultry', 'Seafood', 'Noodles & Pasta', 'Vegetables & Salad',
+  'Bread & Bakery', 'Cakes & Desserts', 'Snacks & Appetizers', 'Fruits', 'Beverages',
+  'Soups & Stews', 'Egg-Based Food',
+  // Legacy values remain readable for existing listings and filters.
+  'Rice', 'Noodles', 'Bakery', 'Snacks', 'Drinks', 'Other',
+] as const
 export type FoodCategory = (typeof FOOD_CATEGORIES)[number]
 
-export type FoodGrade = 'A' | 'B' | 'C'
+export type FoodGrade = 'A' | 'B' | 'C' | 'D' | 'E' | 'Expired'
+export type FoodStorageMethod = 'chilled' | 'frozen' | 'hot-held' | 'ambient'
 
 /** table: users */
 export interface User {
@@ -33,6 +40,8 @@ export interface Restaurant {
   address: string
   city: string
   distanceKm: number
+  latitude?: number
+  longitude?: number
   openTime: string
   closeTime: string
   phone: string
@@ -130,6 +139,14 @@ export interface Food {
   restaurantId: string
   name: string
   category: FoodCategory
+  /** Additional classification tags; older records fall back to `category`. */
+  foodCategories?: FoodCategory[]
+  preparedAt?: string
+  storageMethod?: FoodStorageMethod
+  storageTempC?: number
+  safeHandlingConfirmed?: boolean
+  /** Recomputed by the server whenever app state is read. */
+  gradeSnapshot?: { grade: FoodGrade; percentUsed: number; elapsedHours: number; referenceHours: number; computedAt: string }
   description: string
   image: string
   originalPrice: number
@@ -314,6 +331,7 @@ export interface Notification {
   href?: string
   read: boolean
   createdAt: string
+  delivery?: { email: 'pending' | 'sent' | 'skipped' | 'failed' | 'processing'; whatsapp: 'pending' | 'sent' | 'skipped' | 'failed' | 'processing'; checkedAt?: string }
 }
 
 /** table: favorites */

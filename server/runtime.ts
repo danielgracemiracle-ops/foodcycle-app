@@ -1,8 +1,9 @@
 import 'server-only'
 import { headers } from 'next/headers'
 import type { PoolClient } from 'pg'
-import type { Db } from '@/types'
+import type { Db, Notification } from '@/types'
 import { createSeed, DEMO_COURIER } from '@/data/seed'
+import { calculateFoodGrade } from '@/lib/quality'
 import { ensureCourierDemo } from '@/data/courier-demo'
 import { auth } from '@/lib/auth'
 import { pool } from '@/lib/db'
@@ -33,6 +34,8 @@ function normalize(doc: Db): Db {
   }
   refreshDemoFoods(doc)
   ensureCourierDemo(doc)
+  const computedAt = new Date().toISOString()
+  for (const food of doc.foods) food.gradeSnapshot = { ...calculateFoodGrade(food), computedAt }
   return doc
 }
 
@@ -69,6 +72,7 @@ export async function withAppDb<T>(fn: () => Promise<T>): Promise<T> {
   try {
     await client.query('BEGIN')
     const db = await loadDoc(client, true)
+    const existingNotificationIds = new Set(db.notifications.map((notification) => notification.id))
     await attachSession(db)
     const ctx: DbContext = {
       db,
@@ -86,6 +90,16 @@ export async function withAppDb<T>(fn: () => Promise<T>): Promise<T> {
         JSON.stringify({ ...ctx.db, session: null }),
       ])
     await client.query('COMMIT')
+    if (ctx.dirty) {
+      const added = ctx.db.notifications.filter((notification) => !existingNotificationIds.has(notification.id))
+      if (added.length) {
+        try {
+          await deliverNotifications(added, ctx.db)
+        } catch (error) {
+          console.error('[notifications] delivery pipeline failed', error)
+        }
+      }
+    }
     return result
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {})
@@ -93,6 +107,102 @@ export async function withAppDb<T>(fn: () => Promise<T>): Promise<T> {
   } finally {
     client.release()
   }
+}
+
+type DeliveryChannel = 'email' | 'whatsapp'
+type DeliveryState = NonNullable<Notification['delivery']>[DeliveryChannel]
+
+async function setDeliveryState(notificationId: string, channel: DeliveryChannel, state: DeliveryState, expected?: DeliveryState) {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const db = await loadDoc(client, true)
+    const notification = db.notifications.find((item) => item.id === notificationId)
+    if (!notification) {
+      await client.query('ROLLBACK')
+      return false
+    }
+    notification.delivery ??= { email: 'pending', whatsapp: 'pending' }
+    if (expected && notification.delivery[channel] !== expected) {
+      await client.query('ROLLBACK')
+      return false
+    }
+    notification.delivery[channel] = state
+    notification.delivery.checkedAt = new Date().toISOString()
+    await client.query('UPDATE app_state SET doc = $1, updated_at = now() WHERE id = 1', [JSON.stringify({ ...db, session: null })])
+    await client.query('COMMIT')
+    return true
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
+}
+
+async function sendEmail(notification: Notification, recipient: string) {
+  const apiKey = process.env.RESEND_API_KEY
+  const domain = process.env.RESEND_EMAIL_DOMAIN
+  if (!apiKey || !domain || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) return 'skipped' as const
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL
+  const actionHref = appUrl && notification.href?.startsWith('/') && !notification.href.startsWith('//')
+    ? new URL(notification.href, appUrl).toString()
+    : undefined
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': `${notification.id}-email` },
+    body: JSON.stringify({
+      from: `FoodCycle <notifications@${domain}>`,
+      to: [recipient],
+      subject: notification.title.slice(0, 180),
+      text: `${notification.title}\n\n${notification.message}`,
+      html: `<main><h1>${escapeHtml(notification.title)}</h1><p>${escapeHtml(notification.message)}</p>${actionHref ? `<p><a href="${escapeHtml(actionHref)}">Open FoodCycle</a></p>` : ''}</main>`, 
+    }),
+    signal: AbortSignal.timeout(10000),
+  })
+  if (!response.ok) throw new Error(`Resend request failed (${response.status}).`)
+  return 'sent' as const
+}
+
+async function sendWhatsApp(notification: Notification, recipient: string) {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID
+  const version = process.env.WHATSAPP_API_VERSION
+  const phone = recipient.replace(/[^\d]/g, '')
+  if (!token || !phoneNumberId || !version || !/^v\d{2,3}\.\d$/.test(version) || phone.length < 8 || phone.length > 15) return 'skipped' as const
+  const response = await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(phoneNumberId)}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', to: phone, type: 'text', text: { body: `${notification.title}\n\n${notification.message}`.slice(0, 4000) } }),
+    signal: AbortSignal.timeout(10000),
+  })
+  if (!response.ok) throw new Error(`WhatsApp request failed (${response.status}).`)
+  return 'sent' as const
+}
+
+async function deliverNotifications(notifications: Notification[], db: Db) {
+  await Promise.all(notifications.map(async (notification) => {
+    const user = db.users.find((item) => item.id === notification.userId)
+    const preferences = db.preferences.find((item) => item.userId === notification.userId)?.notifications
+    const channels: Array<{ channel: DeliveryChannel; recipient?: string; enabled: boolean; send: (notice: Notification, to: string) => Promise<'sent' | 'skipped'> }> = [
+      { channel: 'email', recipient: user?.email, enabled: preferences?.email === true, send: sendEmail },
+      { channel: 'whatsapp', recipient: user?.phone, enabled: preferences?.whatsapp === true, send: sendWhatsApp },
+    ]
+    await Promise.all(channels.map(async ({ channel, recipient, enabled, send }) => {
+      if (!await setDeliveryState(notification.id, channel, 'processing', 'pending')) return
+      try {
+        const status = enabled && recipient ? await send(notification, recipient) : 'skipped'
+        await setDeliveryState(notification.id, channel, status, 'processing')
+      } catch (error) {
+        console.error(`[notifications] ${channel} delivery failed`, error)
+        await setDeliveryState(notification.id, channel, 'failed', 'processing')
+      }
+    }))
+  }))
 }
 
 /** Read-only snapshot with the current session attached. */

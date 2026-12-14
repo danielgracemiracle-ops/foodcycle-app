@@ -39,7 +39,7 @@ export function DeliveryCard({ order, db, mode }: { order: Order; db: Db; mode: 
         <div className="flex flex-col gap-0.5">
           <h3 className="font-heading font-semibold">{order.id}</h3>
           <p className="text-xs text-muted-foreground">
-            {itemCount} item{itemCount === 1 ? '' : 's'} · {formatDate(order.createdAt)}
+            {itemCount} pax · {formatDate(order.createdAt)}
           </p>
           {(order.deliveryFee ?? 0) > 0 && (
             <p className="text-sm font-semibold text-primary">You earn {formatRupiah(courierEarning(order))}</p>
@@ -116,7 +116,7 @@ export function DeliveryCard({ order, db, mode }: { order: Order; db: Db; mode: 
         {order.items.map((i) => (
           <li key={i.id} className="flex items-center gap-2">
             <Package className="size-3" aria-hidden="true" />
-            <span className="font-semibold tabular-nums text-foreground">{i.quantity}x</span> {i.name}
+            <span className="font-semibold tabular-nums text-foreground">{i.quantity} pax</span> {i.name}
           </li>
         ))}
       </ul>

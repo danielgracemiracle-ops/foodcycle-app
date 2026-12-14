@@ -53,7 +53,7 @@ export function RestaurantOrderCard({ order, db }: { order: Order; db: Db }) {
         {order.items.map((i) => (
           <li key={i.id} className="flex justify-between gap-2">
             <span>
-              <span className="font-semibold tabular-nums">{i.quantity}x</span> {i.name}
+              <span className="font-semibold tabular-nums">{i.quantity} pax</span> {i.name}
             </span>
             <span className="tabular-nums text-muted-foreground">{formatRupiah(i.price * i.quantity)}</span>
           </li>

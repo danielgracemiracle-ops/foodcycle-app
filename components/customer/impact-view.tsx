@@ -13,7 +13,7 @@ import { Progress } from '@/components/ui/progress'
 const CO2_PER_KG = 2.5
 const MILESTONES = [5, 10, 25, 50, 100, 250]
 
-const chartConfig = { meals: { label: 'Meals rescued', color: 'var(--chart-1)' } } satisfies ChartConfig
+const chartConfig = { meals: { label: 'Pax rescued', color: 'var(--chart-1)' } } satisfies ChartConfig
 
 export function ImpactView() {
   const db = useDb()
@@ -47,7 +47,7 @@ export function ImpactView() {
 
       <section className="flex flex-col gap-5 rounded-3xl bg-primary p-6 text-primary-foreground md:flex-row md:items-center md:justify-between md:p-8">
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium opacity-80">Total meals rescued</p>
+          <p className="text-sm font-medium opacity-80">Total pax rescued</p>
           <p className="font-heading text-5xl font-bold tabular-nums md:text-6xl">{impact.meals}</p>
           <p className="text-sm opacity-80">
             That&apos;s {impact.wasteKg.toFixed(1)} kg of food and about {(impact.wasteKg * CO2_PER_KG).toFixed(1)} kg CO2e avoided.
@@ -56,7 +56,7 @@ export function ImpactView() {
         <div className="flex w-full flex-col gap-2 md:max-w-xs">
           <div className="flex justify-between text-sm">
             <span className="opacity-80">Next milestone</span>
-            <span className="font-semibold tabular-nums">{impact.meals}/{next} meals</span>
+            <span className="font-semibold tabular-nums">{impact.meals}/{next} pax</span>
           </div>
           <Progress value={progress} aria-label="Progress to next milestone" className="bg-primary-foreground/20" />
         </div>
@@ -69,7 +69,7 @@ export function ImpactView() {
         <StatCard label="Money saved" value={formatRupiah(savings)} icon={Wallet} />
       </div>
 
-      <Panel title="Meals rescued per month" description="Last 6 months">
+      <Panel title="Pax rescued per month" description="Last 6 months">
         <ChartContainer config={chartConfig} className="h-64 w-full">
           <BarChart data={months} margin={{ left: -20 }}>
             <CartesianGrid vertical={false} />

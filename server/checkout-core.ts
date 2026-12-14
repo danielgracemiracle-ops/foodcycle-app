@@ -20,7 +20,7 @@ export function validateCart(db: Db, userId: string, stockHeld = false) {
     const food = db.foods.find((f) => f.id === item.foodId)
     if (!food || !(stockHeld ? food.status === 'active' && new Date(food.pickupEnd).getTime() > Date.now() : isPurchasable(food)))
       throw new ServiceError(`${food?.name ?? 'An item'} is no longer available. Please remove it.`)
-    if (!stockHeld && item.quantity > food.quantity) throw new ServiceError(`Only ${food.quantity} portion(s) of ${food.name} left.`)
+    if (!stockHeld && item.quantity > food.quantity) throw new ServiceError(`Only ${food.quantity} pax of ${food.name} left.`)
   }
   return cart
 }
@@ -199,15 +199,15 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
         order.donationId = donation.id
         d.donations.unshift(donation)
         const inst = d.institutions.find((i) => i.id === draft.institutionId)
-        notify(d, inst?.ownerId, 'donation', 'New donation available', `${donation.quantity}x ${donation.foodSummary} from ${restaurant?.name}. Please accept or decline.`, '/institution/donations')
+        notify(d, inst?.ownerId, 'donation', 'New donation available', `${donation.quantity} pax · ${donation.foodSummary} from ${restaurant?.name}. Please accept or decline.`, '/institution/donations')
       }
 
       d.orders.unshift(order)
       orderIds.push(orderId)
-      notify(d, restaurant?.ownerId, 'order', 'New order received', `${orderId} — ${items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}.`, '/restaurant/orders')
+      notify(d, restaurant?.ownerId, 'order', 'New order received', `${orderId} — ${items.map((i) => `${i.quantity} pax ${i.name}`).join(', ')}.`, '/restaurant/orders')
       for (const food of foods)
         if (food.quantity > 0 && food.quantity <= 2)
-          notify(d, restaurant?.ownerId, 'stock', 'Stock running low', `${food.name} has only ${food.quantity} portion(s) left.`, '/restaurant/listings')
+          notify(d, restaurant?.ownerId, 'stock', 'Stock running low', `${food.name} has only ${food.quantity} pax left.`, '/restaurant/listings')
     }
 
     d.payments.unshift({

@@ -99,7 +99,7 @@ export function HomeView() {
 
 function ImpactStrip({ meals, donations, wasteKg }: { meals: number; donations: number; wasteKg: number }) {
   const stats = [
-    { icon: UtensilsCrossed, label: 'Meals Saved', value: meals.toLocaleString('id-ID') },
+    { icon: UtensilsCrossed, label: 'Pax Saved', value: meals.toLocaleString('id-ID') },
     { icon: HandHeart, label: 'Donations', value: donations.toLocaleString('id-ID') },
     { icon: Leaf, label: 'Food Waste Prevented', value: `${wasteKg.toLocaleString('id-ID', { maximumFractionDigits: 1 })} kg` },
   ]

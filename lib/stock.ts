@@ -101,7 +101,7 @@ export async function holdStock(key: string, holderId: string, items: HoldItem[]
         throw new StockError(
           available === 0
             ? `${item.name} just sold out — another customer got the last portion.`
-            : `Only ${available} portion(s) of ${item.name} left — another customer just bought some. Please lower the quantity.`,
+            : `Only ${available} pax of ${item.name} left — another customer just bought some. Please lower the pax count.`,
           409,
           { foodId: item.foodId, available },
         )

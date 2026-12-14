@@ -107,7 +107,7 @@ export function ListingsView() {
                       <span className="font-heading text-lg font-bold tabular-nums">{formatRupiah(f.price)}</span>
                       <span className="text-xs text-muted-foreground line-through tabular-nums">{formatRupiah(f.originalPrice)}</span>
                     </span>
-                    <span className="text-sm tabular-nums">{f.quantity} left</span>
+                    <span className="text-sm tabular-nums">{f.quantity} pax left</span>
                   </div>
                   <div className="mt-auto flex gap-2">
                     <Button variant="outline" size="sm" className="flex-1" onClick={() => openForm(f)} disabled={f.status === 'disabled'}>

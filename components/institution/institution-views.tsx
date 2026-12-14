@@ -23,7 +23,7 @@ export function InstitutionDashboardView() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={institution?.name ?? 'Institution'}
-        description="Meals donated by the community, rescued from local kitchens."
+        description="Pax donated by the community, rescued from local kitchens."
         actions={
           institution && (
             <Badge variant={institution.verification === 'approved' ? 'secondary' : 'outline'} className="capitalize">
@@ -42,7 +42,7 @@ export function InstitutionDashboardView() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Awaiting response" value={incoming.length} icon={Gift} />
         <StatCard label="In transit" value={active.length} icon={Truck} />
-        <StatCard label="Meals received" value={mealsReceived} icon={Utensils} />
+        <StatCard label="Pax received" value={mealsReceived} icon={Utensils} />
         <StatCard label="Value received" value={formatRupiah(valueReceived)} icon={Wallet} />
       </div>
 
@@ -112,7 +112,7 @@ export function InstitutionHistoryView() {
                 <TableHead>Date</TableHead>
                 <TableHead>Restaurant</TableHead>
                 <TableHead>Food</TableHead>
-                <TableHead className="text-right">Meals</TableHead>
+                <TableHead className="text-right">Pax</TableHead>
                 <TableHead className="text-right">Value</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>

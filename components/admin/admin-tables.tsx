@@ -194,7 +194,7 @@ export function AdminInstitutionsView() {
             <TableRow>
               <TableHead>Institution</TableHead>
               <TableHead className="hidden md:table-cell">City</TableHead>
-              <TableHead className="hidden text-right lg:table-cell">Meals needed</TableHead>
+              <TableHead className="hidden text-right lg:table-cell">Pax needed</TableHead>
               <TableHead className="hidden text-right lg:table-cell">Donations</TableHead>
               <TableHead>Documents</TableHead>
               <TableHead>Verification</TableHead>
@@ -346,7 +346,7 @@ export function AdminDonationsView() {
               <TableHead>Donor</TableHead>
               <TableHead>Institution</TableHead>
               <TableHead>Food</TableHead>
-              <TableHead className="text-right">Meals</TableHead>
+              <TableHead className="text-right">Pax</TableHead>
               <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>

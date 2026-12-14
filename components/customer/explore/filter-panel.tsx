@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Slider } from '@/components/ui/slider'
 
-const GRADES: FoodGrade[] = ['A', 'B', 'C']
+const GRADES: FoodGrade[] = ['A', 'B', 'C', 'D', 'E', 'Expired']
 const QUALITY = [90, 75, 60]
 const RATINGS = [4, 4.5]
 const DISTANCES = [1, 3, 5, 10]

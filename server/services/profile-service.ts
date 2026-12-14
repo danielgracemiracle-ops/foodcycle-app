@@ -45,6 +45,9 @@ export async function updateRestaurant(patch: Partial<Omit<Restaurant, 'id' | 'o
   const user = requireUser('restaurant')
   if (patch.name !== undefined && patch.name.trim().length < 2) throw new ServiceError('Restaurant name is required.')
   if (patch.openTime && patch.closeTime && patch.openTime >= patch.closeTime) throw new ServiceError('Closing time must be after opening time.')
+  if (patch.latitude !== undefined && (!Number.isFinite(patch.latitude) || patch.latitude < -90 || patch.latitude > 90)) throw new ServiceError('Restaurant latitude is invalid.')
+  if (patch.longitude !== undefined && (!Number.isFinite(patch.longitude) || patch.longitude < -180 || patch.longitude > 180)) throw new ServiceError('Restaurant longitude is invalid.')
+  if ((patch.latitude === undefined) !== (patch.longitude === undefined)) throw new ServiceError('Both restaurant coordinates are required.')
   commit((d) => {
     const r = d.restaurants.find((x) => x.id === user.restaurantId)
     if (!r) throw new ServiceError('Restaurant not found.')

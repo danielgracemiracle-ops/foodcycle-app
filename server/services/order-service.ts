@@ -34,8 +34,8 @@ export async function addToCart(foodId: string, quantity = 1, donate = false) {
   if (!isPurchasable(food)) throw new ServiceError('This food is sold out or past its pickup deadline.')
   const existing = getDb().carts[user.id]?.find((c) => c.foodId === foodId)
   const nextQty = (existing?.quantity ?? 0) + quantity
-  if (nextQty > food.quantity) throw new ServiceError(`Only ${food.quantity} portion(s) left.`)
-  if (nextQty > MAX_QTY_PER_ITEM) throw new ServiceError(`You can order up to ${MAX_QTY_PER_ITEM} portions per item.`)
+  if (nextQty > food.quantity) throw new ServiceError(`Only ${food.quantity} pax left.`)
+  if (nextQty > MAX_QTY_PER_ITEM) throw new ServiceError(`You can order up to ${MAX_QTY_PER_ITEM} pax per food listing.`)
   dropCheckoutHold(user.id)
   commit((db) => {
     const cart = (db.carts[user.id] ??= [])
@@ -49,9 +49,9 @@ export async function updateCartQuantity(foodId: string, quantity: number) {
   const user = requireUser('customer')
   const food = getDb().foods.find((f) => f.id === foodId)
   if (!food) throw new ServiceError('This food is no longer available.')
-  if (quantity < 1) throw new ServiceError('Quantity must be at least 1.')
-  if (quantity > food.quantity) throw new ServiceError(`Only ${food.quantity} portion(s) left.`)
-  if (quantity > MAX_QTY_PER_ITEM) throw new ServiceError(`Maximum ${MAX_QTY_PER_ITEM} portions per item.`)
+  if (quantity < 1) throw new ServiceError('Select at least 1 pax.')
+  if (quantity > food.quantity) throw new ServiceError(`Only ${food.quantity} pax left.`)
+  if (quantity > MAX_QTY_PER_ITEM) throw new ServiceError(`Maximum ${MAX_QTY_PER_ITEM} pax per food listing.`)
   dropCheckoutHold(user.id)
   commit((db) => {
     const item = db.carts[user.id]?.find((c) => c.foodId === foodId)
@@ -328,7 +328,7 @@ function advance(d: Db, order: Order) {
       pushOrderStatus(order, 'Picked Up')
       if (donation) {
         pushDonationStatus(donation, 'Picked Up')
-        notify(d, inst?.ownerId, 'donation', 'Donation on the way', `${donation.quantity}x ${donation.foodSummary} has been picked up for delivery.`, '/institution/donations')
+        notify(d, inst?.ownerId, 'donation', 'Donation on the way', `${donation.quantity} pax · ${donation.foodSummary} has been picked up for delivery.`, '/institution/donations')
       }
       notify(d, order.customerId, 'order', donation ? 'Donation picked up' : 'Order picked up', `${order.id} has been picked up.`, `/orders/${order.id}`)
       break
@@ -336,7 +336,7 @@ function advance(d: Db, order: Order) {
       if (donation) {
         if (donation.status !== 'Picked Up') throw new ServiceError('This donation has already been delivered.')
         pushDonationStatus(donation, 'Delivered')
-        notify(d, inst?.ownerId, 'donation', 'Donation delivered', `${donation.quantity}x ${donation.foodSummary} has arrived. Please confirm receipt.`, '/institution/donations')
+        notify(d, inst?.ownerId, 'donation', 'Donation delivered', `${donation.quantity} pax · ${donation.foodSummary} has arrived. Please confirm receipt.`, '/institution/donations')
         notify(d, order.customerId, 'donation', 'Your donation was delivered', `${inst?.name} has received the delivery.`, '/donations')
       } else {
         pushOrderStatus(order, 'Completed')

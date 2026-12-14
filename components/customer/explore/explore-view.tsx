@@ -1,6 +1,7 @@
 'use client'
 
-import { SearchX, Search, SlidersHorizontal, X } from 'lucide-react'
+import { SearchX, Search, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 import type { FoodCategory } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
@@ -23,6 +24,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { FilterPanel } from './filter-panel'
 
+const NearbyMap = dynamic(() => import('./nearby-map'), {
+  ssr: false,
+  loading: () => <div className="h-96 animate-pulse rounded-2xl bg-muted" />,
+})
+
+type Coordinates = { latitude: number; longitude: number }
+
+function distanceKm(from: Coordinates, to: Coordinates) {
+  const radians = (value: number) => value * Math.PI / 180
+  const dLat = radians(to.latitude - from.latitude)
+  const dLon = radians(to.longitude - from.longitude)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.sin(dLon / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
 export interface ExploreInitial {
   q?: string
   category?: string
@@ -37,6 +53,9 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
   const [query, setQuery] = useState(initial.q ?? '')
   const [focused, setFocused] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [showMap, setShowMap] = useState(false)
+  const [userLocation, setUserLocation] = useState<Coordinates>()
+  const [locationMessage, setLocationMessage] = useState('')
   const [sort, setSort] = useState<SortValue>(
     SORT_OPTIONS.some((o) => o.value === initial.sort) ? (initial.sort as SortValue) : 'recommended',
   )
@@ -48,6 +67,12 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
   const restaurants = useMemo(() => new Map(db.restaurants.map((r) => [r.id, r])), [db.restaurants])
   const foods = useMemo(() => marketplaceFoods(db), [db])
+  const distanceByRestaurant = useMemo(() => {
+    if (!userLocation) return undefined
+    return new Map(db.restaurants
+      .filter((restaurant) => Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude))
+      .map((restaurant) => [restaurant.id, distanceKm(userLocation, { latitude: restaurant.latitude!, longitude: restaurant.longitude! })]))
+  }, [db.restaurants, userLocation])
 
   const recommendedOrder = useMemo(() => {
     if (!user) return []
@@ -64,8 +89,8 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
   const results = useMemo(() => {
     const searched = foods.filter((f) => matchesQuery(f, restaurants.get(f.restaurantId), query))
-    return sortFoods(applyFilters(searched, restaurants, filters), restaurants, sort, recommendedOrder)
-  }, [foods, restaurants, query, filters, sort, recommendedOrder])
+    return sortFoods(applyFilters(searched, restaurants, filters, Date.now(), distanceByRestaurant), restaurants, sort, recommendedOrder, distanceByRestaurant)
+  }, [foods, restaurants, query, filters, sort, recommendedOrder, distanceByRestaurant])
 
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -81,6 +106,18 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
   }, [foods, restaurants, query])
 
   const filterCount = activeFilterCount(filters)
+  const requestLocation = () => {
+    if (!navigator.geolocation) return setLocationMessage('Location is not available in this browser.')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setUserLocation({ latitude: coords.latitude, longitude: coords.longitude })
+        setSort('distance')
+        setLocationMessage('Nearby distances now use your current location and restaurant map pins.')
+      },
+      () => setLocationMessage('Location permission was denied or unavailable. You can still browse the map pins.'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  }
   const apply = (f: Filters) => {
     setFilters(f)
     setSheetOpen(false)
@@ -140,7 +177,13 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" className="h-11" onClick={requestLocation}>
+            <LocateFixed data-icon="inline-start" />{userLocation ? 'Location enabled' : 'Use my location'}
+          </Button>
+          <Button variant={showMap ? 'default' : 'outline'} className="h-11" aria-pressed={showMap} onClick={() => setShowMap((value) => !value)}>
+            <MapPin data-icon="inline-start" />{showMap ? 'Hide map' : 'Map view'}
+          </Button>
           <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
             <SheetTrigger render={<Button variant="outline" className="h-11 lg:hidden" />}>
               <SlidersHorizontal data-icon="inline-start" />
@@ -174,6 +217,9 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
           </Select>
         </div>
       </div>
+
+      {locationMessage && <p role="status" className="text-sm text-muted-foreground">{locationMessage}</p>}
+      {showMap && <NearbyMap foods={results} restaurants={db.restaurants} center={userLocation} />}
 
       <div className="flex gap-8">
         <aside className="hidden w-72 shrink-0 lg:block" aria-label="Filters">
@@ -214,7 +260,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
             />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-              {results.map((food) => <FoodCard key={food.id} food={food} />)}
+              {results.map((food) => <FoodCard key={food.id} food={food} distanceKm={distanceByRestaurant?.get(food.restaurantId)} />)}
             </div>
           )}
         </section>
