@@ -2,7 +2,7 @@ import 'server-only'
 import { headers } from 'next/headers'
 import type { PoolClient } from 'pg'
 import type { Db, Notification } from '@/types'
-import { createSeed, DEMO_COURIER } from '@/data/seed'
+import { createSeed, DB_VERSION, DEMO_COURIER } from '@/data/seed'
 import { calculateFoodGrade } from '@/lib/quality'
 import { ensureCourierDemo } from '@/data/courier-demo'
 import { auth } from '@/lib/auth'
@@ -10,7 +10,24 @@ import { pool } from '@/lib/db'
 import { dbContext, type DbContext, type Sequence } from './services/mock-db'
 
 const DAY_MS = 864e5
-const demoFoodIds = new Set(createSeed().foods.map((f) => f.id))
+const demoSeed = createSeed()
+const demoFoodIds = new Set(demoSeed.foods.map((food) => food.id))
+const demoRestaurantLocations = new Map<string, { latitude: number; longitude: number }>()
+for (const { id, latitude, longitude } of demoSeed.restaurants) {
+  if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+    demoRestaurantLocations.set(id, { latitude: latitude!, longitude: longitude! })
+  }
+}
+
+function addDemoRestaurantLocations(doc: Db) {
+  if (doc.version >= DB_VERSION) return
+  for (const restaurant of doc.restaurants) {
+    if (restaurant.latitude !== undefined || restaurant.longitude !== undefined) continue
+    const location = demoRestaurantLocations.get(restaurant.id)
+    if (location) Object.assign(restaurant, location)
+  }
+  doc.version = DB_VERSION
+}
 
 /**
  * Demo listings are stored once with fixed timestamps, so their pickup windows would expire and empty the
@@ -28,6 +45,7 @@ function refreshDemoFoods(doc: Db, now = Date.now()) {
 }
 
 function normalize(doc: Db): Db {
+  addDemoRestaurantLocations(doc)
   doc.refunds ??= []
   if (!doc.users.some((u) => u.id === DEMO_COURIER.id || u.email === DEMO_COURIER.email)) {
     doc.users.push({ ...DEMO_COURIER })
