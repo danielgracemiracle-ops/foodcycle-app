@@ -1,19 +1,16 @@
 'use client'
 
-import { Cloud, HandHeart, Leaf, Soup, Wallet } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
+import { Award, Cloud, HandHeart, Leaf, Soup, Wallet } from 'lucide-react'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { formatRupiah } from '@/lib/format'
 import { userImpact } from '@/lib/selectors'
 import { PageHeader, Panel, StatCard } from '@/components/shared/page'
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { Progress } from '@/components/ui/progress'
+import { ImpactTrendChart, type ImpactTrendPoint } from '@/components/customer/impact-trend-chart'
 
 /** Roughly 2.5 kg CO2e is avoided per kg of food not sent to landfill. */
 const CO2_PER_KG = 2.5
 const MILESTONES = [5, 10, 25, 50, 100, 250]
-
-const chartConfig = { meals: { label: 'Pax rescued', color: 'var(--chart-1)' } } satisfies ChartConfig
 
 export function ImpactView() {
   const db = useDb()
@@ -30,16 +27,24 @@ export function ImpactView() {
   const progress = next === prev ? 100 : ((impact.meals - prev) / (next - prev)) * 100
 
   const now = new Date()
-  const months = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1)
-    const meals = impact.records
-      .filter((r) => {
-        const rd = new Date(r.createdAt)
-        return rd.getFullYear() === d.getFullYear() && rd.getMonth() === d.getMonth()
-      })
-      .reduce((s, r) => s + r.meals, 0)
-    return { month: d.toLocaleDateString('en-US', { month: 'short' }), meals }
+  const trends: ImpactTrendPoint[] = Array.from({ length: 6 }, (_, i) => {
+    const monthDate = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1)
+    const records = impact.records.filter((record) => {
+      const recordDate = new Date(record.createdAt)
+      return recordDate.getFullYear() === monthDate.getFullYear() && recordDate.getMonth() === monthDate.getMonth()
+    })
+    return {
+      month: monthDate.toLocaleDateString('en-US', { month: 'short' }),
+      meals: records.reduce((sum, record) => sum + record.meals, 0),
+      donations: records.filter((record) => record.isDonation).length,
+      wasteKg: Number(records.reduce((sum, record) => sum + record.wasteKg, 0).toFixed(2)),
+    }
   })
+  const achievements = [
+    { title: 'First Donation', detail: 'Make your first donation', unlocked: impact.donations >= 1 },
+    { title: '10 Meals Saved', detail: 'Rescue 10 meals', unlocked: impact.meals >= 10 },
+    { title: 'FoodCycle Supporter', detail: 'Complete 5 donations', unlocked: impact.donations >= 5 },
+  ]
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,19 +74,31 @@ export function ImpactView() {
         <StatCard label="Money saved" value={formatRupiah(savings)} icon={Wallet} />
       </div>
 
-      <Panel title="Pax rescued per month" description="Last 6 months">
-        <ChartContainer config={chartConfig} className="h-64 w-full">
-          <BarChart data={months} margin={{ left: -20 }}>
-            <CartesianGrid vertical={false} />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="meals" fill="var(--color-meals)" radius={6} />
-          </BarChart>
-        </ChartContainer>
+      <section aria-label="Impact trends" className="grid gap-4 lg:grid-cols-2">
+        <ImpactTrendChart data={trends} metric="meals" />
+        <ImpactTrendChart data={trends} metric="donations" />
+        <ImpactTrendChart data={trends} metric="wasteKg" />
+      </section>
+
+      <Panel title="Achievements" description="Earned from your completed orders and donations.">
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {achievements.map((achievement) => (
+            <li
+              key={achievement.title}
+              className={achievement.unlocked ? 'flex items-center gap-3 rounded-2xl bg-accent p-4 text-accent-foreground' : 'flex items-center gap-3 rounded-2xl border border-dashed p-4 text-muted-foreground'}
+              aria-label={`${achievement.title}: ${achievement.unlocked ? 'unlocked' : 'locked'}`}
+            >
+              <Award className="size-6 shrink-0" aria-hidden="true" />
+              <span className="flex flex-col gap-0.5">
+                <span className="font-semibold">{achievement.title}</span>
+                <span className="text-xs">{achievement.detail}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </Panel>
 
-      <Panel title="Milestones">
+      <Panel title="Meal milestones">
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {MILESTONES.map((m) => {
             const reached = impact.meals >= m
