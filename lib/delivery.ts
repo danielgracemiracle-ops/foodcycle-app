@@ -64,3 +64,12 @@ export function cleanDeliveryAddress(a: DeliveryAddress): DeliveryAddress {
 }
 
 export const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+
+export function googleMapsSearchLink(query: string) {
+  const location = query.trim().slice(0, 500)
+  if (!location) return undefined
+  const url = new URL('https://www.google.com/maps/search/')
+  url.searchParams.set('api', '1')
+  url.searchParams.set('query', location)
+  return url.toString()
+}
