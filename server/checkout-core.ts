@@ -235,7 +235,22 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
 }
 
 export async function markPaymentFailed(merchantOrderId: string) {
-  await txQuery("UPDATE duitku_payments SET status = 'failed' WHERE merchant_order_id = $1 AND status = 'pending'", [merchantOrderId])
+  const [payment] = await txQuery<{ user_id: string; amount: number; method_label: string }>(
+    "UPDATE duitku_payments SET status = 'failed' WHERE merchant_order_id = $1 AND status = 'pending' RETURNING user_id, amount, method_label",
+    [merchantOrderId],
+  )
+  if (!payment) return
+
+  commit((d) => {
+    notify(
+      d,
+      payment.user_id,
+      'order',
+      'Payment failed',
+      `Your payment of ${formatRupiah(Number(payment.amount))} via ${payment.method_label} was not completed. You can try again from your cart.`,
+      '/cart',
+    )
+  })
 }
 
 /** Queues a manual refund for a paid order (Duitku has no refund API). */
