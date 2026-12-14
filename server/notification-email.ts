@@ -31,10 +31,19 @@ export async function sendNotificationEmail(notification: Notification, recipien
     : notification.href
       ? [{ label: orderEmail ? 'View order details' : 'Open FoodCycle', href: notification.href }]
       : []
-  const links = proposedLinks.flatMap(({ label, href }) => {
+  const internalLinks = proposedLinks.flatMap(({ label, href }) => {
     if (!trustedOrigin || !href.startsWith('/') || href.startsWith('//')) return []
     return [{ label, href: new URL(href, trustedOrigin).toString() }]
   })
+  const mapLinks = (emailContent?.maps ?? []).flatMap(({ label, query }) => {
+    const searchQuery = query.trim().slice(0, 500)
+    if (!searchQuery) return []
+    const mapUrl = new URL('https://www.google.com/maps/search/')
+    mapUrl.searchParams.set('api', '1')
+    mapUrl.searchParams.set('query', searchQuery)
+    return [{ label, href: mapUrl.toString() }]
+  })
+  const links = [...internalLinks, ...mapLinks]
   const details = emailContent?.details ?? []
   const text = [
     heading,

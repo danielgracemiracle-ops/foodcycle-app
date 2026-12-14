@@ -73,6 +73,10 @@ describe('order notification email (mock Resend)', () => {
           { label: 'View order FC-205', href: '/orders/FC-205' },
           { label: 'Unsafe link', href: '//attacker.example/path' },
         ],
+        maps: [
+          { label: 'Open FoodCycle Jakarta in Google Maps', query: 'Jl. Melati No. 4, Jakarta Selatan' },
+          { label: 'Google Maps query from untrusted content', query: 'https://attacker.example/path' },
+        ],
       },
     }
 
@@ -89,7 +93,9 @@ describe('order notification email (mock Resend)', () => {
     expect(payload.html).not.toContain('<script>')
     expect(payload.html).toContain('https://foodcycle.example.test/orders/FC-204')
     expect(payload.html).toContain('https://foodcycle.example.test/orders/FC-205')
-    expect(payload.html).not.toContain('attacker.example')
+    expect(payload.html).toContain('https://www.google.com/maps/search/?api=1&amp;query=Jl.+Melati+No.+4%2C+Jakarta+Selatan')
+    expect(payload.html).toContain('https://www.google.com/maps/search/?api=1&amp;query=https%3A%2F%2Fattacker.example%2Fpath')
+    expect(payload.html).not.toContain('href="https://attacker.example')
   })
 
   it('escapes untrusted notification text and rejects an unsafe external action path', async () => {

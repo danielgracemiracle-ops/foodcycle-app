@@ -327,6 +327,7 @@ export interface NotificationEmailContent {
   heading?: string
   details?: Array<{ label: string; value: string }>
   links?: Array<{ label: string; href: string }>
+  maps?: Array<{ label: string; query: string }>
 }
 
 export interface Notification {

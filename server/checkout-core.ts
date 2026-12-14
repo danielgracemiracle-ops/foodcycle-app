@@ -249,6 +249,13 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
         }),
       ],
       links: confirmedOrders.map((order) => ({ label: `View order ${order.id}`, href: `/orders/${encodeURIComponent(order.id)}` })),
+      maps: confirmedOrders.flatMap((order) => {
+        const restaurant = d.restaurants.find((item) => item.id === order.restaurantId)
+        const isRestaurantPickup = order.type !== 'donation' && !order.deliveryAddress
+        return isRestaurantPickup && restaurant
+          ? [{ label: `Open ${restaurant.name} in Google Maps`, query: `${restaurant.address}, ${restaurant.city}` }]
+          : []
+      }),
     }
     notify(d, userId, 'order', 'Payment successful', `${formatRupiah(row.amount)} paid via ${row.method_label}. ${orderIds.length} ${orderIds.length === 1 ? 'order' : 'orders'} confirmed.`, `/orders/${orderIds[0]}`, emailContent)
   })
