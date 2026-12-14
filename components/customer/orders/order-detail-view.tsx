@@ -2,7 +2,7 @@
 
 import { ArrowLeft, CircleCheck, ExternalLink, FastForward, HandHeart, House, MapPin, Receipt, Undo2, XCircle } from 'lucide-react'
 import type { Refund } from '@/types'
-import { mapsLink } from '@/lib/delivery'
+import { googleMapsSearchLink, mapsLink } from '@/lib/delivery'
 import { refundDeadline } from '@/lib/refund'
 import { RefundDialog } from './refund-dialog'
 import { useCurrentUser, useAction, useDb, useHydrated } from '@/hooks/use-db'
@@ -56,7 +56,7 @@ export function OrderDetailView({ id }: { id: string }) {
   const refundBy = refundDeadline(order)
   const canRequestRefund = payment?.status === 'success' && !!refundBy && Date.now() <= refundBy.getTime()
   const restaurantMapsHref = restaurant
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${restaurant.address}, ${restaurant.city}`)}`
+    ? googleMapsSearchLink(`${restaurant.address}, ${restaurant.city}`)
     : undefined
 
   return (

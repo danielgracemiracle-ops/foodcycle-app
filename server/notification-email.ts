@@ -37,12 +37,8 @@ export async function sendNotificationEmail(notification: Notification, recipien
     return [{ label, href: new URL(href, trustedOrigin).toString() }]
   })
   const mapLinks = (emailContent?.maps ?? []).flatMap(({ label, query }) => {
-    const searchQuery = query.trim().slice(0, 500)
-    if (!searchQuery) return []
-    const mapUrl = new URL('https://www.google.com/maps/search/')
-    mapUrl.searchParams.set('api', '1')
-    mapUrl.searchParams.set('query', searchQuery)
-    return [{ label, href: mapUrl.toString() }]
+    const href = googleMapsSearchLink(query)
+    return href ? [{ label, href }] : []
   })
   const links = [...internalLinks, ...mapLinks]
   const details = emailContent?.details ?? []

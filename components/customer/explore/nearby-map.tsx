@@ -1,33 +1,11 @@
 'use client'
 
-import 'leaflet/dist/leaflet.css'
-import L from 'leaflet'
+import { GoogleMap, InfoWindowF, MarkerF } from '@react-google-maps/api'
 import Link from 'next/link'
-import { useEffect } from 'react'
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import { useEffect, useRef, useState } from 'react'
 import type { Food, Restaurant } from '@/types'
 import { formatRupiah } from '@/lib/format'
-
-const foodPin = L.divIcon({
-  className: '',
-  html: '<span style="display:block;width:22px;height:22px;border-radius:50%;background:var(--primary);border:3px solid var(--background);box-shadow:0 2px 8px rgb(0 0 0 / .3)"></span>',
-  iconSize: [22, 22],
-  iconAnchor: [11, 11],
-})
-const userPin = L.divIcon({
-  className: '',
-  html: '<span style="display:block;width:18px;height:18px;border-radius:50%;background:var(--destructive);border:3px solid var(--background);box-shadow:0 2px 8px rgb(0 0 0 / .3)"></span>',
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
-})
-
-function FollowCenter({ center }: { center: [number, number] }) {
-  const map = useMap()
-  useEffect(() => {
-    map.setView(center, map.getZoom(), { animate: true })
-  }, [center, map])
-  return null
-}
+import { useGoogleMapsLoader } from '@/components/shared/google-maps-loader'
 
 export default function NearbyMap({
   foods,
@@ -38,12 +16,16 @@ export default function NearbyMap({
   restaurants: Restaurant[]
   center?: { latitude: number; longitude: number }
 }) {
+  const { isLoaded, loadError } = useGoogleMapsLoader()
+  const mapRef = useRef<google.maps.Map | null>(null)
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>()
   const located = restaurants.filter((restaurant) => Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude))
   const focus = center
     ? [center.latitude, center.longitude] as [number, number]
     : located.length
       ? [located[0].latitude!, located[0].longitude!] as [number, number]
       : [-6.2088, 106.8456] as [number, number]
+  const initialCenter = useRef<google.maps.LatLngLiteral>({ lat: focus[0], lng: focus[1] })
   const restaurantById = new Map(located.map((restaurant) => [restaurant.id, restaurant]))
   const mappedFoods = foods.filter((food) => restaurantById.has(food.restaurantId))
   const foodsByRestaurant = new Map<string, Food[]>()
@@ -58,6 +40,11 @@ export default function NearbyMap({
     restaurant: restaurantById.get(restaurantId)!,
     foods: restaurantFoods,
   }))
+  const selectedRestaurant = mappedRestaurants.find(({ restaurant }) => restaurant.id === selectedRestaurantId)
+
+  useEffect(() => {
+    mapRef.current?.panTo({ lat: focus[0], lng: focus[1] })
+  }, [focus[0], focus[1]])
 
   return (
     <div className="overflow-hidden rounded-2xl border">
@@ -67,37 +54,49 @@ export default function NearbyMap({
             ? 'No restaurants have shared map coordinates yet. Restaurant owners can add a location from their profile.'
             : 'No matching food from restaurants with map coordinates. Try adjusting your search or filters.'}
         </div>
+      ) : loadError ? (
+        <div role="status" className="flex min-h-64 items-center justify-center p-6 text-center text-sm text-muted-foreground">
+          Google Maps could not load. Please try again later.
+        </div>
+      ) : !isLoaded ? (
+        <div aria-busy="true" className="h-[28rem] w-full animate-pulse bg-muted" />
       ) : (
         <div role="region" aria-label="Nearby surplus food map">
-          <MapContainer center={focus} zoom={12} scrollWheelZoom={false} className="h-[28rem] w-full">
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-            {center && <Marker position={focus} icon={userPin} title="Your location"><Popup>Your location</Popup></Marker>}
-            {center && <FollowCenter center={focus} />}
+          <GoogleMap
+            mapContainerClassName="h-[28rem] w-full"
+            center={initialCenter.current}
+            zoom={12}
+            onLoad={(map) => { mapRef.current = map }}
+            onUnmount={() => { mapRef.current = null }}
+            options={{ clickableIcons: false, fullscreenControl: false, gestureHandling: 'cooperative', mapTypeControl: false, streetViewControl: false }}
+          >
+            {center && <MarkerF position={{ lat: center.latitude, lng: center.longitude }} title="Your location" />}
             {mappedRestaurants.map(({ restaurant, foods: restaurantFoods }) => (
-              <Marker
+              <MarkerF
                 key={restaurant.id}
-                position={[restaurant.latitude!, restaurant.longitude!]}
-                icon={foodPin}
+                position={{ lat: restaurant.latitude!, lng: restaurant.longitude! }}
                 title={`${restaurant.name}: ${restaurantFoods.length} available food items`}
-              >
-                <Popup>
-                  <div className="flex max-h-60 max-w-64 flex-col gap-3 overflow-y-auto text-sm">
-                    <p className="font-semibold">{restaurant.name}</p>
-                    {restaurantFoods.map((food) => (
-                      <div key={food.id} className="flex flex-col gap-1 border-t pt-2">
-                        <p className="font-medium">{food.name}</p>
-                        <p>{formatRupiah(food.price)} · {food.quantity} pax</p>
-                        <Link href={`/food/${food.id}`} className="font-medium text-primary underline">View food</Link>
-                      </div>
-                    ))}
-                  </div>
-                </Popup>
-              </Marker>
+                onClick={() => setSelectedRestaurantId(restaurant.id)}
+              />
             ))}
-          </MapContainer>
+            {selectedRestaurant && (
+              <InfoWindowF
+                position={{ lat: selectedRestaurant.restaurant.latitude!, lng: selectedRestaurant.restaurant.longitude! }}
+                onCloseClick={() => setSelectedRestaurantId(undefined)}
+              >
+                <div className="flex max-h-60 max-w-64 flex-col gap-3 overflow-y-auto text-sm">
+                  <p className="font-semibold">{selectedRestaurant.restaurant.name}</p>
+                  {selectedRestaurant.foods.map((food) => (
+                    <div key={food.id} className="flex flex-col gap-1 border-t pt-2">
+                      <p className="font-medium">{food.name}</p>
+                      <p>{formatRupiah(food.price)} · {food.quantity} pax</p>
+                      <Link href={`/food/${food.id}`} className="font-medium text-primary underline">View food</Link>
+                    </div>
+                  ))}
+                </div>
+              </InfoWindowF>
+            )}
+          </GoogleMap>
         </div>
       )}
     </div>

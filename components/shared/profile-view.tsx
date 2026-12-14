@@ -12,6 +12,7 @@ import { FormField } from '@/components/shared/form-field'
 import { PageHeader, Panel, StatCard } from '@/components/shared/page'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { GoogleAddressSearch } from '@/components/shared/google-address-search'
 
 const PHONE_RE = /^\+?[0-9\s-]{8,16}$/
 
@@ -44,8 +45,19 @@ function ProfileForm({ user }: { user: User }) {
         <FormField label="Phone" error={errors.phone}>
           {(field) => <Input {...field} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+62 812 3456 7890" autoComplete="tel" inputMode="tel" />}
         </FormField>
-        <FormField label="Location">
-          {(field) => <Input {...field} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Jakarta Selatan" autoComplete="address-level2" />}
+        <FormField className="md:col-span-2" label={user.role === 'customer' ? 'Home address' : 'Location'} hint="Search with Google Maps or enter the address manually.">
+          {(field) => (
+            <GoogleAddressSearch
+              inputId={field.id}
+              hideInternalLabel
+              inputAriaDescribedBy={field['aria-describedby']}
+              inputAriaInvalid={field['aria-invalid']}
+              value={location}
+              onValueChange={setLocation}
+              onSelect={({ address }) => setLocation(address)}
+              placeholder="Search your address or area"
+            />
+          )}
         </FormField>
       </div>
       <Button type="submit" disabled={saving} className="self-start">

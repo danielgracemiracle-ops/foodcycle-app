@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { FormField } from '@/components/shared/form-field'
+import { GoogleAddressSearch } from '@/components/shared/google-address-search'
 import { EMPTY_LEGAL, validateLegal, type LegalDraft, type LegalErrors } from '@/lib/registration'
 import type { DocKind, PartnerRole, UploadedDoc } from '@/lib/legal-docs'
 import { LegalFields } from './legal-fields'
@@ -119,8 +120,19 @@ export function RegisterForm() {
           <FormField label="Phone (optional)">
             {(p) => <Input {...p} type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} className="h-11" />}
           </FormField>
-          <FormField label="Location (optional)">
-            {(p) => <Input {...p} autoComplete="address-level2" value={form.location} onChange={set('location')} placeholder="e.g. Tebet, Jakarta" className="h-11" />}
+          <FormField className="sm:col-span-2" label="Address or area (optional)" hint="Search with Google Maps or enter it manually.">
+            {(p) => (
+              <GoogleAddressSearch
+                inputId={p.id}
+                hideInternalLabel
+                inputAriaDescribedBy={p['aria-describedby']}
+                inputAriaInvalid={p['aria-invalid']}
+                value={form.location}
+                onValueChange={(location) => setForm((current) => ({ ...current, location }))}
+                onSelect={({ address }) => setForm((current) => ({ ...current, location: address }))}
+                placeholder="Search an address or area"
+              />
+            )}
           </FormField>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">

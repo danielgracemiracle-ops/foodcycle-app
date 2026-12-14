@@ -6,7 +6,7 @@ import type { Db, Order } from '@/types'
 import { useAction } from '@/hooks/use-db'
 import { formatDate, formatRupiah, pickupLabel } from '@/lib/format'
 import { courierEarning } from '@/lib/courier-pay'
-import { deliveryStage } from '@/lib/delivery'
+import { deliveryStage, mapsLink } from '@/lib/delivery'
 import { advanceDelivery, claimDelivery, releaseDelivery } from '@/services/order-service'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -83,7 +83,7 @@ export function DeliveryCard({ order, db, mode }: { order: Order; db: Db; mode: 
                     {drop.phone}
                   </a>
                   <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${drop.lat},${drop.lng}`}
+                    href={mapsLink(drop.lat, drop.lng)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-1 text-primary underline-offset-4 hover:underline"
