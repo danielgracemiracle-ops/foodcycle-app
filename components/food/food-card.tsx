@@ -17,7 +17,7 @@ import { QualityPill } from '@/components/shared/quality-score'
 import { RatingInline } from '@/components/shared/rating-stars'
 import { toast } from 'sonner'
 
-export function FoodCard({ food, reason, className, distanceKm }: { food: Food; reason?: string; className?: string; distanceKm?: number }) {
+export function FoodCard({ food, reason, className, distanceKm }: { food: Food; reason?: string; className?: string; distanceKm?: number | null }) {
   const db = useDb()
   const user = useCurrentUser()
   const restaurant = db.restaurants.find((r) => r.id === food.restaurantId)
@@ -89,7 +89,7 @@ export function FoodCard({ food, reason, className, distanceKm }: { food: Food; 
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] whitespace-nowrap text-muted-foreground sm:gap-x-3 sm:gap-y-1.5 sm:text-xs">
           <RatingInline rating={food.rating} />
-          {restaurant && (
+          {restaurant && distanceKm !== null && (
             <span className="hidden items-center gap-1 sm:inline-flex">
               <MapPin className="size-3.5" aria-hidden="true" />
               {(distanceKm ?? restaurant.distanceKm).toFixed(1)} km

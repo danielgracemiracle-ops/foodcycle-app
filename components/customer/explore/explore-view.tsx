@@ -23,21 +23,12 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { FilterPanel } from './filter-panel'
+import { distanceKm, type Coordinates } from '@/lib/geo'
 
 const NearbyMap = dynamic(() => import('./nearby-map'), {
   ssr: false,
   loading: () => <div className="h-96 animate-pulse rounded-2xl bg-muted" />,
 })
-
-type Coordinates = { latitude: number; longitude: number }
-
-function distanceKm(from: Coordinates, to: Coordinates) {
-  const radians = (value: number) => value * Math.PI / 180
-  const dLat = radians(to.latitude - from.latitude)
-  const dLon = radians(to.longitude - from.longitude)
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.sin(dLon / 2) ** 2
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
 
 export interface ExploreInitial {
   q?: string
@@ -67,11 +58,16 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
   const restaurants = useMemo(() => new Map(db.restaurants.map((r) => [r.id, r])), [db.restaurants])
   const foods = useMemo(() => marketplaceFoods(db), [db])
+  const locatedRestaurantCount = useMemo(
+    () => db.restaurants.filter((restaurant) => restaurant.verification === 'approved' && Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude)).length,
+    [db.restaurants],
+  )
   const distanceByRestaurant = useMemo(() => {
     if (!userLocation) return undefined
-    return new Map(db.restaurants
+    const located = db.restaurants
       .filter((restaurant) => Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude))
-      .map((restaurant) => [restaurant.id, distanceKm(userLocation, { latitude: restaurant.latitude!, longitude: restaurant.longitude! })]))
+      .map((restaurant) => [restaurant.id, distanceKm(userLocation, { latitude: restaurant.latitude!, longitude: restaurant.longitude! })] as const)
+    return located.length ? new Map(located) : undefined
   }, [db.restaurants, userLocation])
 
   const recommendedOrder = useMemo(() => {
@@ -111,8 +107,15 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setUserLocation({ latitude: coords.latitude, longitude: coords.longitude })
+        if (locatedRestaurantCount === 0) {
+          setLocationMessage('Your location is ready, but no restaurants have shared map coordinates yet. Nearby filtering will work as restaurants add their locations.')
+          return
+        }
+        const preferredDistance = user && db.preferences.find((preference) => preference.userId === user.id)?.maxDistance
+        const radius = preferredDistance && preferredDistance > 0 ? preferredDistance : 5
+        setFilters((current) => ({ ...current, maxDistance: radius }))
         setSort('distance')
-        setLocationMessage('Nearby distances now use your current location and restaurant map pins.')
+        setLocationMessage(`Showing food from pinned restaurants within ${radius} km of your location.`)
       },
       () => setLocationMessage('Location permission was denied or unavailable. You can still browse the map pins.'),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
@@ -179,7 +182,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" className="h-11" onClick={requestLocation}>
-            <LocateFixed data-icon="inline-start" />{userLocation ? 'Location enabled' : 'Use my location'}
+            <LocateFixed data-icon="inline-start" />{userLocation ? 'Update my location' : 'Use my location'}
           </Button>
           <Button variant={showMap ? 'default' : 'outline'} className="h-11" aria-pressed={showMap} onClick={() => setShowMap((value) => !value)}>
             <MapPin data-icon="inline-start" />{showMap ? 'Hide map' : 'Map view'}
@@ -235,6 +238,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
         <section className="flex min-w-0 flex-1 flex-col gap-4" aria-live="polite">
           <p className="text-sm text-muted-foreground">
             {hydrated ? `${results.length} ${results.length === 1 ? 'result' : 'results'}` : 'Loading…'}
+            {userLocation && distanceByRestaurant && filters.maxDistance > 0 && ` within ${filters.maxDistance} km`}
             {query.trim() && hydrated && <> for &ldquo;{query.trim()}&rdquo;</>}
           </p>
           {!hydrated ? (
@@ -260,7 +264,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
             />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-              {results.map((food) => <FoodCard key={food.id} food={food} distanceKm={distanceByRestaurant?.get(food.restaurantId)} />)}
+              {results.map((food) => <FoodCard key={food.id} food={food} distanceKm={userLocation ? distanceByRestaurant?.get(food.restaurantId) ?? null : undefined} />)}
             </div>
           )}
         </section>
