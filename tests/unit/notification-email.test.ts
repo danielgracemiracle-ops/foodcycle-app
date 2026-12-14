@@ -64,6 +64,7 @@ describe('order notification email (mock Resend)', () => {
           { label: 'Payment method', value: 'QRIS' },
           { label: 'Order', value: 'FC-204' },
           { label: 'Items', value: '2 × <script>Food</script>' },
+          { label: 'Pickup address', value: 'Jl. Melati No. 4, Jakarta Selatan' },
           { label: 'Pickup window', value: '14 Dec 2026, 10:00–12:00' },
           { label: 'Order', value: 'FC-205' },
         ],
@@ -83,6 +84,7 @@ describe('order notification email (mock Resend)', () => {
     expect(payload.html).toContain('QRIS')
     expect(payload.html).toContain('FC-204')
     expect(payload.html).toContain('FC-205')
+    expect(payload.html).toContain('Jl. Melati No. 4, Jakarta Selatan')
     expect(payload.html).toContain('2 × &lt;script&gt;Food&lt;/script&gt;')
     expect(payload.html).not.toContain('<script>')
     expect(payload.html).toContain('https://foodcycle.example.test/orders/FC-204')

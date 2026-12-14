@@ -241,6 +241,9 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
             { label: 'Restaurant', value: restaurant?.name ?? 'FoodCycle partner' },
             { label: 'Items', value: order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ') },
             { label: 'Fulfillment', value: fulfillment },
+            ...(fulfillment === 'Restaurant pickup' && restaurant
+              ? [{ label: 'Pickup address', value: `${restaurant.address}, ${restaurant.city}` }]
+              : []),
             { label: 'Pickup window', value: `${formatDateTime(order.pickupStart)}–${formatTime(order.pickupEnd)}` },
           ]
         }),
