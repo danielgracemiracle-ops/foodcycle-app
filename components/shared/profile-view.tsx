@@ -2,6 +2,7 @@
 
 import { HandHeart, Leaf, MapPin, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import type { User } from '@/types'
 import { useAction, useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { formatDate } from '@/lib/format'
@@ -15,6 +16,11 @@ import { Input } from '@/components/ui/input'
 import { GoogleAddressSearch } from '@/components/shared/google-address-search'
 
 const PHONE_RE = /^\+?[0-9\s-]{8,16}$/
+const DEFAULT_RESTAURANT_PIN = { lat: -6.2088, lng: 106.8456 }
+const GoogleCoordinateMap = dynamic(() => import('@/components/shared/google-coordinate-map'), {
+  ssr: false,
+  loading: () => <div className="h-64 w-full animate-pulse bg-muted sm:h-72" />,
+})
 
 function ProfileForm({ user }: { user: User }) {
   const [name, setName] = useState(user.name)
@@ -72,20 +78,30 @@ function RestaurantLocationForm({ latitude, longitude }: { latitude?: number; lo
   const [lng, setLng] = useState(longitude === undefined ? '' : String(longitude))
   const [message, setMessage] = useState('')
   const [save, saving] = useAction(updateRestaurant, { success: 'Restaurant location saved' })
+  const latitudeValue = Number(lat)
+  const longitudeValue = Number(lng)
+  const hasValidCoordinates = Boolean(
+    lat.trim() && lng.trim() && Number.isFinite(latitudeValue) && Number.isFinite(longitudeValue)
+    && Math.abs(latitudeValue) <= 90 && Math.abs(longitudeValue) <= 180,
+  )
+  const mapPosition = hasValidCoordinates ? { lat: latitudeValue, lng: longitudeValue } : DEFAULT_RESTAURANT_PIN
+  const updateCoordinates = (nextLat: number, nextLng: number, nextMessage: string) => {
+    setLat(String(nextLat))
+    setLng(String(nextLng))
+    setMessage(nextMessage)
+  }
   const capture = () => {
     if (!navigator.geolocation) return setMessage('Location is not available in this browser.')
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => { setLat(String(coords.latitude)); setLng(String(coords.longitude)); setMessage('Restaurant coordinates captured. Save to publish them.') },
+      ({ coords }) => updateCoordinates(coords.latitude, coords.longitude, 'Restaurant coordinates captured. Save to publish them.'),
       () => setMessage('Location permission was denied or unavailable.'),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     )
   }
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    const latitudeValue = Number(lat)
-    const longitudeValue = Number(lng)
-    if (!lat.trim() || !lng.trim() || !Number.isFinite(latitudeValue) || !Number.isFinite(longitudeValue) || Math.abs(latitudeValue) > 90 || Math.abs(longitudeValue) > 180) {
-      setMessage('Enter valid latitude and longitude values.')
+    if (!hasValidCoordinates) {
+      setMessage('Choose a valid restaurant location on the map or enter its coordinates.')
       return
     }
     setMessage('')
@@ -93,7 +109,25 @@ function RestaurantLocationForm({ latitude, longitude }: { latitude?: number; lo
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-sm leading-relaxed text-muted-foreground">Add your restaurant coordinates so customers can sort nearby food using their current location.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Search the restaurant address or pin its exact location so customers can find it nearby.</p>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="restaurant-address-search" className="text-sm font-medium">Search restaurant address</label>
+        <GoogleAddressSearch
+          inputId="restaurant-address-search"
+          hideInternalLabel
+          placeholder="Search restaurant address or area"
+          onSelect={(place) => updateCoordinates(place.lat, place.lng, 'Location set from Google Maps. Save to publish it.')}
+        />
+      </div>
+      <div className="relative isolate overflow-hidden rounded-2xl border">
+        <GoogleCoordinateMap
+          lat={mapPosition.lat}
+          lng={mapPosition.lng}
+          markerTitle="Restaurant location"
+          onPick={(nextLat, nextLng) => updateCoordinates(nextLat, nextLng, 'Restaurant pin updated. Save to publish it.')}
+        />
+      </div>
+      <p className="-mt-2 text-xs text-muted-foreground">Tap the map or drag the pin, then save the coordinates.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Latitude">{(field) => <Input {...field} type="number" step="any" value={lat} onChange={(event) => setLat(event.target.value)} />}</FormField>
         <FormField label="Longitude">{(field) => <Input {...field} type="number" step="any" value={lng} onChange={(event) => setLng(event.target.value)} />}</FormField>

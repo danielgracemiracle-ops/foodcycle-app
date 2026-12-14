@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
-const AddressMap = dynamic(() => import('./address-map'), {
+const GoogleCoordinateMap = dynamic(() => import('@/components/shared/google-coordinate-map'), {
   ssr: false,
   loading: () => <div className="h-64 w-full animate-pulse bg-muted sm:h-72" />,
 })
@@ -87,7 +87,7 @@ export function DeliveryAddressForm({
       {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
 
       <div className="relative isolate overflow-hidden rounded-2xl border">
-        <AddressMap lat={value.lat} lng={value.lng} onPick={(lat, lng) => void movePin(lat, lng)} />
+        <GoogleCoordinateMap lat={value.lat} lng={value.lng} onPick={(lat, lng) => void movePin(lat, lng)} markerTitle="Delivery location" />
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">
         Tap the map or drag the pin to the exact drop-off point.{' '}

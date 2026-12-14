@@ -4,13 +4,14 @@ import { GoogleMap, MarkerF } from '@react-google-maps/api'
 import { useEffect, useRef } from 'react'
 import { useGoogleMapsLoader } from '@/components/shared/google-maps-loader'
 
-export interface AddressMapProps {
+export interface GoogleCoordinateMapProps {
   lat: number
   lng: number
   onPick: (lat: number, lng: number) => void
+  markerTitle?: string
 }
 
-export default function AddressMap({ lat, lng, onPick }: AddressMapProps) {
+export default function GoogleCoordinateMap({ lat, lng, onPick, markerTitle = 'Selected location' }: GoogleCoordinateMapProps) {
   const { isLoaded, loadError } = useGoogleMapsLoader()
   const mapRef = useRef<google.maps.Map | null>(null)
   const position = { lat, lng }
@@ -24,7 +25,7 @@ export default function AddressMap({ lat, lng, onPick }: AddressMapProps) {
   }, [lat, lng])
 
   if (loadError) {
-    return <div role="status" className="flex h-64 items-center justify-center p-4 text-center text-sm text-muted-foreground sm:h-72">Google Maps could not load. You can still enter the delivery address manually.</div>
+    return <div role="status" className="flex h-64 items-center justify-center p-4 text-center text-sm text-muted-foreground sm:h-72">Google Maps could not load. You can still enter the coordinates manually or use device location.</div>
   }
   if (!isLoaded) {
     return <div aria-busy="true" className="h-64 w-full animate-pulse bg-muted sm:h-72" />
@@ -46,7 +47,7 @@ export default function AddressMap({ lat, lng, onPick }: AddressMapProps) {
       <MarkerF
         position={position}
         draggable
-        title="Delivery location"
+        title={markerTitle}
         onDragEnd={(event) => {
           const point = event.latLng?.toJSON()
           if (point) onPick(point.lat, point.lng)
