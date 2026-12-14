@@ -46,6 +46,50 @@ describe('order notification email (mock Resend)', () => {
     expect(payload.html).toContain('https://foodcycle.example.test/orders/FC-204')
   })
 
+  it('includes payment details, every order, items, pickup window, and safe per-order links', async () => {
+    vi.stubEnv('RESEND_API_KEY', 'mock-resend-key')
+    vi.stubEnv('RESEND_EMAIL_DOMAIN', 'foodcycle.example.test')
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://foodcycle.example.test')
+    const mockFetch = vi.fn().mockResolvedValue(new Response(null, { status: 200 }))
+    vi.stubGlobal('fetch', mockFetch)
+    const confirmation = {
+      ...orderNotification,
+      title: 'Payment successful',
+      message: 'Rp120.000 paid via QRIS. 2 orders confirmed.',
+      emailContent: {
+        subject: 'Payment received — 2 orders',
+        heading: 'Payment received — your orders are confirmed',
+        details: [
+          { label: 'Total paid', value: 'Rp120.000' },
+          { label: 'Payment method', value: 'QRIS' },
+          { label: 'Order', value: 'FC-204' },
+          { label: 'Items', value: '2 × <script>Food</script>' },
+          { label: 'Pickup window', value: '14 Dec 2026, 10:00–12:00' },
+          { label: 'Order', value: 'FC-205' },
+        ],
+        links: [
+          { label: 'View order FC-204', href: '/orders/FC-204' },
+          { label: 'View order FC-205', href: '/orders/FC-205' },
+          { label: 'Unsafe link', href: '//attacker.example/path' },
+        ],
+      },
+    }
+
+    await sendNotificationEmail(confirmation, 'customer@example.test')
+
+    const payload = JSON.parse(mockFetch.mock.calls[0][1].body as string)
+    expect(payload.subject).toBe('Payment received — 2 orders')
+    expect(payload.html).toContain('Rp120.000')
+    expect(payload.html).toContain('QRIS')
+    expect(payload.html).toContain('FC-204')
+    expect(payload.html).toContain('FC-205')
+    expect(payload.html).toContain('2 × &lt;script&gt;Food&lt;/script&gt;')
+    expect(payload.html).not.toContain('<script>')
+    expect(payload.html).toContain('https://foodcycle.example.test/orders/FC-204')
+    expect(payload.html).toContain('https://foodcycle.example.test/orders/FC-205')
+    expect(payload.html).not.toContain('attacker.example')
+  })
+
   it('escapes untrusted notification text and rejects an unsafe external action path', async () => {
     vi.stubEnv('RESEND_API_KEY', 'mock-resend-key')
     vi.stubEnv('RESEND_EMAIL_DOMAIN', 'foodcycle.example.test')

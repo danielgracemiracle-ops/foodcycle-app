@@ -322,6 +322,13 @@ export interface Review {
 export type NotificationType = 'order' | 'donation' | 'system' | 'promo' | 'review' | 'stock' | 'impact'
 
 /** table: notifications */
+export interface NotificationEmailContent {
+  subject?: string
+  heading?: string
+  details?: Array<{ label: string; value: string }>
+  links?: Array<{ label: string; href: string }>
+}
+
 export interface Notification {
   id: string
   userId: string
@@ -329,6 +336,7 @@ export interface Notification {
   title: string
   message: string
   href?: string
+  emailContent?: NotificationEmailContent
   read: boolean
   createdAt: string
   delivery?: { email: 'pending' | 'sent' | 'skipped' | 'failed' | 'processing'; whatsapp: 'pending' | 'sent' | 'skipped' | 'failed' | 'processing'; checkedAt?: string }

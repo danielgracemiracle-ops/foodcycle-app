@@ -13,22 +13,42 @@ export async function sendNotificationEmail(notification: Notification, recipien
   const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL
     ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined)
     ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined)
-  let actionHref: string | undefined
-  if (configuredOrigin && notification.href?.startsWith('/') && !notification.href.startsWith('//')) {
-    try {
-      const origin = new URL(configuredOrigin)
-      if (origin.protocol === 'https:' || origin.hostname === 'localhost') {
-        actionHref = new URL(notification.href, origin).toString()
-      }
-    } catch {
-      actionHref = undefined
+  let trustedOrigin: URL | undefined
+  try {
+    const origin = configuredOrigin ? new URL(configuredOrigin) : undefined
+    if (origin && (origin.protocol === 'https:' || (origin.protocol === 'http:' && origin.hostname === 'localhost'))) {
+      trustedOrigin = origin
     }
+  } catch {
+    trustedOrigin = undefined
   }
 
   const orderEmail = notification.type === 'order'
-  const heading = orderEmail ? 'Your FoodCycle order update' : notification.title
-  const text = `${heading}\n\n${notification.title}\n${notification.message}${actionHref ? `\n\nView your order: ${actionHref}` : ''}`
-  const html = `<main style="max-width:560px;margin:0 auto;padding:32px 24px;font-family:Arial,sans-serif;color:#17211c;line-height:1.6"><p style="margin:0 0 20px;font-size:13px;font-weight:700;letter-spacing:1px;color:#28764b">FOODCYCLE</p><h1 style="margin:0 0 12px;font-size:24px;line-height:1.3">${escapeHtml(heading)}</h1><p style="margin:0 0 8px;font-weight:700">${escapeHtml(notification.title)}</p><p style="margin:0 0 24px">${escapeHtml(notification.message)}</p>${actionHref ? `<p style="margin:0 0 28px"><a href="${escapeHtml(actionHref)}" style="display:inline-block;padding:12px 18px;border-radius:6px;background:#28764b;color:#ffffff;text-decoration:none;font-weight:700">${orderEmail ? 'View order details' : 'Open FoodCycle'}</a></p>` : ''}<hr style="border:0;border-top:1px solid #e2e8e4;margin:24px 0"><p style="margin:0;font-size:13px;color:#526158">You received this email because email notifications are enabled for your account.</p></main>`
+  const emailContent = notification.emailContent
+  const heading = emailContent?.heading ?? (orderEmail ? 'Your FoodCycle order update' : notification.title)
+  const proposedLinks = emailContent?.links?.length
+    ? emailContent.links
+    : notification.href
+      ? [{ label: orderEmail ? 'View order details' : 'Open FoodCycle', href: notification.href }]
+      : []
+  const links = proposedLinks.flatMap(({ label, href }) => {
+    if (!trustedOrigin || !href.startsWith('/') || href.startsWith('//')) return []
+    return [{ label, href: new URL(href, trustedOrigin).toString() }]
+  })
+  const details = emailContent?.details ?? []
+  const text = [
+    heading,
+    '',
+    notification.title,
+    notification.message,
+    ...details.map(({ label, value }) => `${label}: ${value}`),
+    ...links.map(({ label, href }) => `${label}: ${href}`),
+  ].join('\n')
+  const detailsHtml = details.length
+    ? `<dl style="margin:0 0 24px">${details.map(({ label, value }) => `<div style="padding:10px 0;border-bottom:1px solid #e2e8e4"><dt style="font-size:13px;color:#526158">${escapeHtml(label)}</dt><dd style="margin:2px 0 0;font-weight:600">${escapeHtml(value)}</dd></div>`).join('')}</dl>`
+    : ''
+  const linksHtml = links.map(({ label, href }) => `<p style="margin:0 0 12px"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 18px;border-radius:6px;background:#28764b;color:#ffffff;text-decoration:none;font-weight:700">${escapeHtml(label)}</a></p>`).join('')
+  const html = `<main style="max-width:560px;margin:0 auto;padding:32px 24px;font-family:Arial,sans-serif;color:#17211c;line-height:1.6"><p style="margin:0 0 20px;font-size:13px;font-weight:700;letter-spacing:1px;color:#28764b">FOODCYCLE</p><h1 style="margin:0 0 12px;font-size:24px;line-height:1.3">${escapeHtml(heading)}</h1><p style="margin:0 0 8px;font-weight:700">${escapeHtml(notification.title)}</p><p style="margin:0 0 24px">${escapeHtml(notification.message)}</p>${detailsHtml}${linksHtml}<hr style="border:0;border-top:1px solid #e2e8e4;margin:24px 0"><p style="margin:0;font-size:13px;color:#526158">You received this email because email notifications are enabled for your account.</p></main>`
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -36,7 +56,7 @@ export async function sendNotificationEmail(notification: Notification, recipien
     body: JSON.stringify({
       from: `FoodCycle <notifications@${domain}>`,
       to: [recipient],
-      subject: notification.title.slice(0, 180),
+      subject: (emailContent?.subject ?? notification.title).slice(0, 180),
       text,
       html,
     }),

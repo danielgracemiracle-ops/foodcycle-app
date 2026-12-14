@@ -36,6 +36,7 @@ export function notify(
   title: string,
   message: string,
   href?: string,
+  emailContent?: Notification['emailContent'],
 ) {
   if (!userId) return
   const n: Notification = {
@@ -45,6 +46,7 @@ export function notify(
     title,
     message,
     href,
+    emailContent,
     read: false,
     createdAt: new Date().toISOString(),
     delivery: { email: 'pending', whatsapp: 'pending' },

@@ -2,7 +2,7 @@ import 'server-only'
 import type { Db, Donation, Order, OrderItem } from '@/types'
 import { calculateGrade } from '@/lib/quality'
 import { isPurchasable } from '@/lib/recommendation'
-import { formatRupiah } from '@/lib/format'
+import { formatDateTime, formatRupiah, formatTime } from '@/lib/format'
 import { deliveryFeeFor, donationDeliveryFees } from '@/lib/courier-pay'
 import { commit, getDb, nextNumber, txQuery } from './services/mock-db'
 import { confirmCheckout } from './services/stock-api'
@@ -223,7 +223,31 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
     })
     d.carts[userId] = []
     d.checkoutDrafts[userId] = undefined
-    notify(d, userId, 'order', 'Payment successful', `${formatRupiah(row.amount)} paid via ${row.method_label}. ${orderIds.length > 1 ? `${orderIds.length} orders` : orderIds[0]} confirmed.`, `/orders/${orderIds[0]}`)
+    const confirmedOrders = orderIds.flatMap((orderId) => {
+      const order = d.orders.find((item) => item.id === orderId)
+      return order ? [order] : []
+    })
+    const emailContent = {
+      subject: orderIds.length === 1 ? `Payment received — ${orderIds[0]}` : `Payment received — ${orderIds.length} orders`,
+      heading: orderIds.length === 1 ? 'Payment received — your order is confirmed' : 'Payment received — your orders are confirmed',
+      details: [
+        { label: 'Total paid', value: formatRupiah(row.amount) },
+        { label: 'Payment method', value: row.method_label },
+        ...confirmedOrders.flatMap((order) => {
+          const restaurant = d.restaurants.find((item) => item.id === order.restaurantId)
+          const fulfillment = order.type === 'donation' ? 'Donation delivery' : order.deliveryAddress ? 'Courier delivery' : 'Restaurant pickup'
+          return [
+            { label: 'Order', value: order.id },
+            { label: 'Restaurant', value: restaurant?.name ?? 'FoodCycle partner' },
+            { label: 'Items', value: order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ') },
+            { label: 'Fulfillment', value: fulfillment },
+            { label: 'Pickup window', value: `${formatDateTime(order.pickupStart)}–${formatTime(order.pickupEnd)}` },
+          ]
+        }),
+      ],
+      links: confirmedOrders.map((order) => ({ label: `View order ${order.id}`, href: `/orders/${encodeURIComponent(order.id)}` })),
+    }
+    notify(d, userId, 'order', 'Payment successful', `${formatRupiah(row.amount)} paid via ${row.method_label}. ${orderIds.length} ${orderIds.length === 1 ? 'order' : 'orders'} confirmed.`, `/orders/${orderIds[0]}`, emailContent)
   })
 
   await txQuery("UPDATE duitku_payments SET status = 'paid', order_ids = $2, reference = $3, paid_at = now() WHERE merchant_order_id = $1", [
