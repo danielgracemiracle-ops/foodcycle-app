@@ -158,13 +158,26 @@ export async function logout() {
 
 export async function requestPasswordReset(email: string) {
   await limit(RULES.password)
-  if (!EMAIL_RE.test(email.trim())) throw new ServiceError('Please enter a valid email address.')
-  // Always succeed to avoid leaking which emails are registered.
-  return { email: email.trim().toLowerCase() }
+  const normalized = email.trim().toLowerCase()
+  if (!EMAIL_RE.test(normalized)) throw new ServiceError('Please enter a valid email address.')
+  try {
+    await auth.api.requestPasswordReset({
+      body: { email: normalized, redirectTo: '/reset-password' },
+    })
+  } catch {
+    throw new ServiceError('We could not send the reset email. Please try again later.')
+  }
+  return { email: normalized }
 }
 
-export async function resetPassword(_email: string, _newPassword: string) {
-  throw new ServiceError('Password reset by email is not available yet. Please contact support to recover your account.')
+export async function resetPassword(token: string, newPassword: string) {
+  if (!token || token.length > 256) throw new ServiceError('This reset link is invalid or has expired. Request a new one.')
+  if (newPassword.length < 8 || newPassword.length > 128) throw new ServiceError('Use a password between 8 and 128 characters.')
+  try {
+    await auth.api.resetPassword({ body: { token, newPassword } })
+  } catch {
+    throw new ServiceError('This reset link is invalid or has expired. Request a new one.')
+  }
 }
 
 export async function changePassword(current: string, next: string) {

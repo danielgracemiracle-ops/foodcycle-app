@@ -51,12 +51,9 @@ export function ForgotPasswordForm() {
             If an account exists for <strong className="text-foreground">{sentTo}</strong>, we&apos;ve sent a link to reset your password.
           </p>
         </div>
-        <div className="rounded-2xl border border-dashed border-border bg-secondary/50 p-4 text-sm text-muted-foreground">
-          Demo mode: no email is actually sent. Use the button below to open the reset link.
-        </div>
-        <ButtonLink href={`/reset-password?email=${encodeURIComponent(sentTo)}`} className="h-11 rounded-full">
-          Open reset link
-        </ButtonLink>
+        <p className="text-sm text-muted-foreground">
+          Check your spam folder if you don&apos;t see it. Reset links expire after one hour.
+        </p>
         <BackToLogin />
       </div>
     )
@@ -84,7 +81,7 @@ export function ForgotPasswordForm() {
 
 export function ResetPasswordForm() {
   const router = useRouter()
-  const email = useSearchParams().get('email') ?? ''
+  const token = useSearchParams().get('token') ?? ''
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -99,7 +96,7 @@ export function ResetPasswordForm() {
     if (Object.keys(next).length) return
     setPending(true)
     try {
-      await resetPassword(email, password)
+      await resetPassword(token, password)
       toast.success('Password updated. Please log in with your new password.')
       router.replace('/login')
     } catch (err) {
@@ -108,11 +105,11 @@ export function ResetPasswordForm() {
     }
   }
 
-  if (!email) {
+  if (!token) {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="font-heading text-3xl font-bold tracking-tight">Invalid reset link</h1>
-        <p className="text-muted-foreground">This link is missing information. Please request a new one.</p>
+        <p className="text-muted-foreground">This link is missing its reset token. Please request a new one.</p>
         <ButtonLink href="/forgot-password" className="h-11 rounded-full">Request new link</ButtonLink>
       </div>
     )
@@ -123,7 +120,7 @@ export function ResetPasswordForm() {
       <BackToLogin />
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-3xl font-bold tracking-tight">Set a new password</h1>
-        <p className="text-muted-foreground">For {email}</p>
+        <p className="text-muted-foreground">Choose a new password for your FoodCycle account.</p>
       </div>
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <FormField label="New password" error={errors.password} hint="At least 8 characters">
