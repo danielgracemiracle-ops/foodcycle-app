@@ -3,7 +3,7 @@
 import { AlertTriangle, Building2, SearchX, Search, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
-import type { FoodCategory } from '@/types'
+import type { DonationUrgency, FoodCategory } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { getRecommendations } from '@/lib/recommendation'
 import { marketplaceFoods } from '@/lib/selectors'
@@ -31,6 +31,8 @@ const NearbyMap = dynamic(() => import('./nearby-map'), {
   ssr: false,
   loading: () => <div className="h-96 animate-pulse rounded-2xl bg-muted" />,
 })
+
+const URGENCY_ORDER: Record<DonationUrgency, number> = { high: 0, medium: 1, low: 2 }
 
 export interface ExploreInitial {
   q?: string
@@ -60,12 +62,15 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
   const restaurants = useMemo(() => new Map(db.restaurants.map((r) => [r.id, r])), [db.restaurants])
   const foods = useMemo(() => marketplaceFoods(db), [db])
-  const urgentInstitutions = useMemo(
+  const institutionsWithNeeds = useMemo(
     () => db.institutions
-      .filter((institution) => institution.verification === 'approved' && institution.acceptingDonations && institution.donationUrgency === 'high')
-      .sort((a, b) => b.mealsNeeded - a.mealsNeeded),
+      .filter((institution) => institution.verification === 'approved' && institution.acceptingDonations && institution.donationUrgency !== 'low')
+      .sort((a, b) => {
+        return URGENCY_ORDER[a.donationUrgency] - URGENCY_ORDER[b.donationUrgency] || b.mealsNeeded - a.mealsNeeded
+      }),
     [db.institutions],
   )
+  const urgentInstitutionCount = institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'high').length
   const locatedRestaurantCount = useMemo(
     () => db.restaurants.filter((restaurant) => restaurant.verification === 'approved' && Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude)).length,
     [db.restaurants],
@@ -144,9 +149,9 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
             <div className="flex items-center gap-2">
               <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
               <CardTitle>Urgensi Donasi</CardTitle>
-              <Badge variant="destructive">{urgentInstitutions.length} tempat urgent</Badge>
+              <Badge variant="destructive">{urgentInstitutionCount} tempat urgent</Badge>
             </div>
-            <CardDescription>Panti dan tempat yang paling membutuhkan bantuan makanan saat ini.</CardDescription>
+            <CardDescription>Panti terverifikasi yang menerima donasi, diurutkan dari kebutuhan tinggi hingga sedang.</CardDescription>
           </div>
           <Button
             variant="outline"
@@ -158,14 +163,16 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
           </Button>
         </CardHeader>
         <CardContent>
-          {urgentInstitutions.length > 0 ? (
+          {institutionsWithNeeds.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {urgentInstitutions.map((institution) => (
+              {institutionsWithNeeds.map((institution) => (
                 <li key={institution.id}>
                   <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold leading-snug">{institution.name}</h3>
-                      <Badge variant="destructive">Kebutuhan tinggi</Badge>
+                      <Badge variant={institution.donationUrgency === 'high' ? 'destructive' : 'secondary'}>
+                        {institution.donationUrgency === 'high' ? 'Kebutuhan tinggi' : 'Kebutuhan sedang'}
+                      </Badge>
                     </div>
                     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                       <MapPin className="size-4 shrink-0" aria-hidden="true" />
@@ -180,7 +187,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
               ))}
             </ul>
           ) : (
-            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Belum ada tempat terverifikasi yang menandai kebutuhan donasinya sebagai urgent.</p>
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Belum ada tempat terverifikasi yang menerima donasi dengan kebutuhan tinggi atau sedang.</p>
           )}
         </CardContent>
       </Card>
