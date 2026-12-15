@@ -26,6 +26,7 @@ import { FilterPanel } from './filter-panel'
 import { distanceKm, type Coordinates } from '@/lib/geo'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const NearbyMap = dynamic(() => import('./nearby-map'), {
   ssr: false,
@@ -33,6 +34,7 @@ const NearbyMap = dynamic(() => import('./nearby-map'), {
 })
 
 const URGENCY_ORDER: Record<DonationUrgency, number> = { high: 0, medium: 1, low: 2 }
+type NeedFilter = 'all' | DonationUrgency
 
 export interface ExploreInitial {
   q?: string
@@ -49,6 +51,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
   const [focused, setFocused] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [showMap, setShowMap] = useState(false)
+  const [needFilter, setNeedFilter] = useState<NeedFilter>('all')
   const [userLocation, setUserLocation] = useState<Coordinates>()
   const [locationMessage, setLocationMessage] = useState('')
   const [sort, setSort] = useState<SortValue>(
@@ -69,6 +72,12 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
         return URGENCY_ORDER[a.donationUrgency] - URGENCY_ORDER[b.donationUrgency] || b.mealsNeeded - a.mealsNeeded
       }),
     [db.institutions],
+  )
+  const visibleInstitutions = useMemo(
+    () => needFilter === 'all'
+      ? institutionsWithNeeds
+      : institutionsWithNeeds.filter((institution) => institution.donationUrgency === needFilter),
+    [institutionsWithNeeds, needFilter],
   )
   const urgentInstitutionCount = institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'high').length
   const locatedRestaurantCount = useMemo(
@@ -163,9 +172,33 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
           </Button>
         </CardHeader>
         <CardContent>
-          {institutionsWithNeeds.length > 0 ? (
+          <fieldset className="mb-4 flex flex-col gap-2">
+            <legend className="text-sm font-medium">Filter tingkat kebutuhan</legend>
+            <RadioGroup
+              value={needFilter}
+              onValueChange={(value) => setNeedFilter(value as NeedFilter)}
+              aria-label="Filter tingkat kebutuhan"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2"
+            >
+              {[
+                { value: 'all', label: 'Semua' },
+                { value: 'high', label: 'Tinggi' },
+                { value: 'medium', label: 'Sedang' },
+                { value: 'low', label: 'Rendah' },
+              ].map((option) => (
+                <label key={option.value} className="flex items-center gap-2 text-sm">
+                  <RadioGroupItem id={`need-filter-${option.value}`} value={option.value} />
+                  {option.label}
+                </label>
+              ))}
+            </RadioGroup>
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              Menampilkan {visibleInstitutions.length} dari {institutionsWithNeeds.length} panti.
+            </p>
+          </fieldset>
+          {visibleInstitutions.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {institutionsWithNeeds.map((institution) => (
+              {visibleInstitutions.map((institution) => (
                 <li key={institution.id}>
                   <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -187,7 +220,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
               ))}
             </ul>
           ) : (
-            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Belum ada tempat terverifikasi yang menerima donasi.</p>
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Tidak ada panti dengan tingkat kebutuhan ini.</p>
           )}
         </CardContent>
       </Card>
