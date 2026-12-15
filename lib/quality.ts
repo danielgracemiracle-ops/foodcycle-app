@@ -45,12 +45,12 @@ export function qualityLabel(score: number): QualityLabel {
 }
 
 export const GRADE_INFO: Record<FoodGrade, { label: string; description: string }> = {
-  A: { label: '0–20% waktu', description: '0–20% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  B: { label: '20–40% waktu', description: '20–40% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  C: { label: '40–60% waktu', description: '40–60% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  D: { label: '60–80% waktu', description: '60–80% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  E: { label: '80–100% waktu', description: '80–100% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  Expired: { label: 'Acuan berlalu', description: 'Durasi acuan kategori telah berlalu. Ini bukan hasil pemeriksaan keamanan atau tanggal kedaluwarsa.' },
+  A: { label: 'Baru disiapkan', description: '0–20% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  B: { label: 'Awal masa acuan', description: '20–40% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  C: { label: 'Pertengahan masa acuan', description: '40–60% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  D: { label: 'Mendekati batas acuan', description: '60–80% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  E: { label: 'Acuan hampir tercapai', description: '80–100% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  Expired: { label: 'Acuan terlampaui', description: 'Durasi acuan kategori telah berlalu. Ini bukan hasil pemeriksaan keamanan atau tanggal kedaluwarsa.' },
 }
 
 export const GRADE_DISCLAIMER =
