@@ -8,6 +8,16 @@ import { distanceKm } from '@/lib/geo'
 import { formatRupiah } from '@/lib/format'
 import { useGoogleMapsLoader } from '@/components/shared/google-maps-loader'
 
+function restaurantDistanceKm(restaurant: Restaurant, center?: { latitude: number; longitude: number }) {
+  return center
+    ? distanceKm(center, { latitude: restaurant.latitude!, longitude: restaurant.longitude! })
+    : restaurant.distanceKm
+}
+
+function estimatedWalkingMinutes(distance: number) {
+  return Math.max(1, Math.round(distance * 12))
+}
+
 export default function NearbyMap({
   foods,
   restaurants,
@@ -72,14 +82,17 @@ export default function NearbyMap({
             options={{ clickableIcons: false, fullscreenControl: false, gestureHandling: 'cooperative', mapTypeControl: false, streetViewControl: false }}
           >
             {center && <MarkerF position={{ lat: center.latitude, lng: center.longitude }} title="Your location" />}
-            {mappedRestaurants.map(({ restaurant, foods: restaurantFoods }) => (
-              <MarkerF
-                key={restaurant.id}
-                position={{ lat: restaurant.latitude!, lng: restaurant.longitude! }}
-                title={`${restaurant.name}: ${center ? `${distanceKm(center, { latitude: restaurant.latitude!, longitude: restaurant.longitude! }).toFixed(1)} km away` : `${restaurant.distanceKm.toFixed(1)} km away`}; ${restaurantFoods.length} available food items`}
-                onClick={() => setSelectedRestaurantId(restaurant.id)}
-              />
-            ))}
+            {mappedRestaurants.map(({ restaurant, foods: restaurantFoods }) => {
+              const distance = restaurantDistanceKm(restaurant, center)
+              return (
+                <MarkerF
+                  key={restaurant.id}
+                  position={{ lat: restaurant.latitude!, lng: restaurant.longitude! }}
+                  title={`${restaurant.name}: ${distance.toFixed(1)} km away, about ${estimatedWalkingMinutes(distance)} min walk; ${restaurantFoods.length} available food items`}
+                  onClick={() => setSelectedRestaurantId(restaurant.id)}
+                />
+              )
+            })}
             {selectedRestaurant && (
               <InfoWindowF
                 position={{ lat: selectedRestaurant.restaurant.latitude!, lng: selectedRestaurant.restaurant.longitude! }}
@@ -89,10 +102,10 @@ export default function NearbyMap({
                   <p className="font-semibold">{selectedRestaurant.restaurant.name}</p>
                   <p className="text-muted-foreground">
                     {center ? 'From your location' : 'Distance'} ·{' '}
-                    {center
-                      ? distanceKm(center, { latitude: selectedRestaurant.restaurant.latitude!, longitude: selectedRestaurant.restaurant.longitude! }).toFixed(1)
-                      : selectedRestaurant.restaurant.distanceKm.toFixed(1)} km
+                    {restaurantDistanceKm(selectedRestaurant.restaurant, center).toFixed(1)} km · ~
+                    {estimatedWalkingMinutes(restaurantDistanceKm(selectedRestaurant.restaurant, center))} min walk
                   </p>
+                  <p className="text-xs text-muted-foreground">Estimated walking time; actual route may vary.</p>
                   {selectedRestaurant.foods.map((food) => (
                     <div key={food.id} className="flex flex-col gap-1 border-t pt-2">
                       <p className="font-medium">{food.name}</p>
