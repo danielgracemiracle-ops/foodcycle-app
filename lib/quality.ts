@@ -44,13 +44,13 @@ export function qualityLabel(score: number): QualityLabel {
   return 'Review Needed'
 }
 
-export const GRADE_INFO: Record<FoodGrade, { label: string; description: string }> = {
-  A: { label: 'Baru disiapkan', description: '0–20% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  B: { label: 'Awal masa acuan', description: '20–40% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  C: { label: 'Pertengahan masa acuan', description: '40–60% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  D: { label: 'Mendekati batas acuan', description: '60–80% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  E: { label: 'Acuan hampir tercapai', description: '80–100% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
-  Expired: { label: 'Acuan terlampaui', description: 'Durasi acuan kategori telah berlalu. Ini bukan hasil pemeriksaan keamanan atau tanggal kedaluwarsa.' },
+export const GRADE_INFO: Record<FoodGrade, { label: string; shortLabel: string; description: string }> = {
+  A: { label: 'Baru disiapkan', shortLabel: 'Baru', description: '0–20% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  B: { label: 'Awal masa acuan', shortLabel: 'Awal acuan', description: '20–40% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  C: { label: 'Pertengahan masa acuan', shortLabel: 'Tengah acuan', description: '40–60% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  D: { label: 'Mendekati batas acuan', shortLabel: 'Menjelang batas', description: '60–80% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  E: { label: 'Acuan hampir tercapai', shortLabel: 'Akhir acuan', description: '80–100% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  Expired: { label: 'Acuan terlampaui', shortLabel: 'Lewat acuan', description: 'Durasi acuan kategori telah berlalu. Ini bukan hasil pemeriksaan keamanan atau tanggal kedaluwarsa.' },
 }
 
 export const GRADE_DISCLAIMER =

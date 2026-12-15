@@ -53,7 +53,12 @@ export function GradeBadge({
     >
       <span className="font-heading text-sm leading-none font-bold">{grade}</span>
       <span className="sr-only">Grade {grade}, </span>
-      <span>{info.label}</span>
+      {compact ? (
+        <>
+          <span className="sm:hidden">{info.shortLabel}</span>
+          <span className="hidden sm:inline">{info.label}</span>
+        </>
+      ) : info.label}
     </span>
   )
 }
