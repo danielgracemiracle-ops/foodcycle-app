@@ -11,7 +11,7 @@ const RESTAURANT_EDITABLE_FIELDS = [
 
 const INSTITUTION_EDITABLE_FIELDS = [
   'name', 'description', 'address', 'city', 'phone', 'email', 'mealsNeeded',
-  'acceptingDonations', 'openTime', 'closeTime', 'preferredCategories',
+  'acceptingDonations', 'donationUrgency', 'openTime', 'closeTime', 'preferredCategories',
   'maxDailyCapacity', 'preferredPickupTime',
 ] as const
 
@@ -82,6 +82,8 @@ export async function updateInstitution(patch: Partial<Omit<SocialInstitution, '
   assertAllowedPatchFields(patch, INSTITUTION_EDITABLE_FIELDS)
   if (patch.name !== undefined && patch.name.trim().length < 2) throw new ServiceError('Institution name is required.')
   if (patch.maxDailyCapacity !== undefined && patch.maxDailyCapacity < 1) throw new ServiceError('Capacity must be at least 1 meal.')
+  if (patch.mealsNeeded !== undefined && (!Number.isInteger(patch.mealsNeeded) || patch.mealsNeeded < 1)) throw new ServiceError('Meals needed must be a positive whole number.')
+  if (patch.donationUrgency !== undefined && !['low', 'medium', 'high'].includes(patch.donationUrgency)) throw new ServiceError('Choose a valid donation urgency.')
   commit((d) => {
     const i = d.institutions.find((x) => x.id === user.institutionId)
     if (!i) throw new ServiceError('Institution not found.')

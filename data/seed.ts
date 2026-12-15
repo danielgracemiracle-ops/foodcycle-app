@@ -15,7 +15,7 @@ import type {
 } from '@/types'
 import { calculateQualityScore, calculateGrade, ratingToScore, getEffectiveReferenceHours } from '@/lib/quality'
 
-export const DB_VERSION = 6
+export const DB_VERSION = 7
 
 const DEVELOPMENT_DEMO_ACCOUNTS = [
   { role: 'customer', email: 'customer@foodcycle.id', password: 'password123', label: 'Customer' },
@@ -80,10 +80,10 @@ export function createSeed(nowMs = Date.now()): Db {
   ]
 
   const institutions: SocialInstitution[] = [
-    { id: 'i-harapan', ownerId: 'u-inst', name: 'Panti Asuhan Harapan', description: 'Orphanage caring for 48 children aged 4–17 in Tebet.', address: 'Jl. Tebet Barat No. 14', city: 'Jakarta', phone: '+62 21 830 1122', email: 'institution@foodcycle.id', verification: 'approved', mealsNeeded: 48, acceptingDonations: true, openTime: '07:00', closeTime: '20:00', preferredCategories: ['Rice', 'Bakery', 'Other'], maxDailyCapacity: 60, preferredPickupTime: '17:00–19:00', createdAt: daysAgo(150) },
-    { id: 'i-kasih', name: 'Rumah Kasih Lansia', description: 'Elderly care home providing daily meals for 30 residents.', address: 'Jl. Pancoran No. 3', city: 'Jakarta', phone: '+62 21 830 3344', email: 'kasih@lansia.id', verification: 'approved', mealsNeeded: 30, acceptingDonations: true, openTime: '06:00', closeTime: '19:00', preferredCategories: ['Rice', 'Noodles'], maxDailyCapacity: 35, preferredPickupTime: '11:00–13:00', createdAt: daysAgo(120) },
-    { id: 'i-pelita', name: 'Yayasan Pelita Anak', description: 'After-school learning centre serving dinner for kids.', address: 'Jl. Manggarai No. 22', city: 'Jakarta', phone: '+62 21 830 5566', email: 'pelita@anak.id', verification: 'approved', mealsNeeded: 25, acceptingDonations: true, openTime: '13:00', closeTime: '21:00', preferredCategories: ['Snacks', 'Bakery', 'Drinks'], maxDailyCapacity: 40, preferredPickupTime: '16:00–18:00', createdAt: daysAgo(90) },
-    { id: 'i-bersama', name: 'Dapur Umum Bersama', description: 'Community kitchen supporting families in need.', address: 'Jl. Kampung Melayu No. 9', city: 'Jakarta', phone: '+62 21 830 7788', email: 'dapur@bersama.id', verification: 'pending', mealsNeeded: 80, acceptingDonations: false, openTime: '08:00', closeTime: '18:00', preferredCategories: ['Rice'], maxDailyCapacity: 100, preferredPickupTime: '10:00–12:00', createdAt: daysAgo(2) },
+    { id: 'i-harapan', ownerId: 'u-inst', name: 'Panti Asuhan Harapan', description: 'Orphanage caring for 48 children aged 4–17 in Tebet.', address: 'Jl. Tebet Barat No. 14', city: 'Jakarta', phone: '+62 21 830 1122', email: 'institution@foodcycle.id', verification: 'approved', mealsNeeded: 48, donationUrgency: 'high', acceptingDonations: true, openTime: '07:00', closeTime: '20:00', preferredCategories: ['Rice', 'Bakery', 'Other'], maxDailyCapacity: 60, preferredPickupTime: '17:00–19:00', createdAt: daysAgo(150) },
+    { id: 'i-kasih', name: 'Rumah Kasih Lansia', description: 'Elderly care home providing daily meals for 30 residents.', address: 'Jl. Pancoran No. 3', city: 'Jakarta', phone: '+62 21 830 3344', email: 'kasih@lansia.id', verification: 'approved', mealsNeeded: 30, donationUrgency: 'medium', acceptingDonations: true, openTime: '06:00', closeTime: '19:00', preferredCategories: ['Rice', 'Noodles'], maxDailyCapacity: 35, preferredPickupTime: '11:00–13:00', createdAt: daysAgo(120) },
+    { id: 'i-pelita', name: 'Yayasan Pelita Anak', description: 'After-school learning centre serving dinner for kids.', address: 'Jl. Manggarai No. 22', city: 'Jakarta', phone: '+62 21 830 5566', email: 'pelita@anak.id', verification: 'approved', mealsNeeded: 25, donationUrgency: 'medium', acceptingDonations: true, openTime: '13:00', closeTime: '21:00', preferredCategories: ['Snacks', 'Bakery', 'Drinks'], maxDailyCapacity: 40, preferredPickupTime: '16:00–18:00', createdAt: daysAgo(90) },
+    { id: 'i-bersama', name: 'Dapur Umum Bersama', description: 'Community kitchen supporting families in need.', address: 'Jl. Kampung Melayu No. 9', city: 'Jakarta', phone: '+62 21 830 7788', email: 'dapur@bersama.id', verification: 'pending', mealsNeeded: 80, donationUrgency: 'high', acceptingDonations: false, openTime: '08:00', closeTime: '18:00', preferredCategories: ['Rice'], maxDailyCapacity: 100, preferredPickupTime: '10:00–12:00', createdAt: daysAgo(2) },
   ]
 
   type FoodSeed = {

@@ -36,6 +36,17 @@ function addDemoRestaurantLocations(doc: Db) {
     if (!foodIds.has(food.id)) doc.foods.push({ ...food })
   }
   if (doc.version >= DB_VERSION) return
+  const seededInstitutions = new Map(demoSeed.institutions.map((institution) => [institution.id, institution]))
+  for (const institution of doc.institutions) {
+    const seeded = seededInstitutions.get(institution.id)
+    institution.donationUrgency ??= seeded?.donationUrgency ?? 'medium'
+  }
+  const institutions = new Map(doc.institutions.map((institution) => [institution.id, institution]))
+  for (const donation of doc.donations) {
+    const institution = institutions.get(donation.institutionId)
+    donation.urgencyAtDonation ??= institution?.donationUrgency ?? 'medium'
+    donation.needAtDonation ??= institution?.mealsNeeded ?? 20
+  }
   for (const restaurant of doc.restaurants) {
     if (restaurant.latitude !== undefined || restaurant.longitude !== undefined) continue
     const location = demoRestaurantLocations.get(restaurant.id)

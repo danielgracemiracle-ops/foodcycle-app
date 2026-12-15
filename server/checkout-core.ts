@@ -191,6 +191,8 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
           foodSummary: items.map((i) => i.name).join(', '),
           quantity: items.reduce((s, i) => s + i.quantity, 0),
           value: orderTotal,
+          urgencyAtDonation: d.institutions.find((institution) => institution.id === draft.institutionId)?.donationUrgency ?? 'medium',
+          needAtDonation: d.institutions.find((institution) => institution.id === draft.institutionId)?.mealsNeeded ?? 20,
           message: draft.message?.trim() || undefined,
           status: 'Purchased',
           history: [{ status: 'Purchased', at: now }],

@@ -3,6 +3,7 @@
 export type Role = 'customer' | 'restaurant' | 'institution' | 'courier' | 'admin'
 export type AccountStatus = 'active' | 'suspended'
 export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
+export type DonationUrgency = 'low' | 'medium' | 'high'
 
 export const FOOD_CATEGORIES = [
   'Rice & Rice Dishes', 'Meat & Poultry', 'Seafood', 'Noodles & Pasta', 'Vegetables & Salad',
@@ -112,6 +113,7 @@ export interface SocialInstitution {
   email: string
   verification: VerificationStatus
   mealsNeeded: number
+  donationUrgency: DonationUrgency
   acceptingDonations: boolean
   openTime: string
   closeTime: string
@@ -298,6 +300,8 @@ export interface Donation {
   foodSummary: string
   quantity: number
   value: number
+  urgencyAtDonation?: DonationUrgency
+  needAtDonation?: number
   message?: string
   status: DonationStatus
   history: StatusEvent<DonationStatus>[]

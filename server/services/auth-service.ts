@@ -141,6 +141,7 @@ export async function register(input: RegisterInput): Promise<RegistrationResult
         email,
         verification: draft.systemSettings.autoApproveInstitutions ? 'approved' : 'pending',
         mealsNeeded: 20,
+        donationUrgency: 'medium',
         acceptingDonations: true,
         openTime: '08:00',
         closeTime: '18:00',

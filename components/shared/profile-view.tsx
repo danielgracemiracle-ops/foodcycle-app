@@ -3,11 +3,11 @@
 import { HandHeart, Leaf, MapPin, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import type { User } from '@/types'
-import { useAction, useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
+import type { DonationUrgency, SocialInstitution, User } from '@/types'
+import { useAction, useCurrentUser, useDb, useHydrated, useMyInstitution } from '@/hooks/use-db'
 import { formatDate } from '@/lib/format'
 import { userImpact } from '@/lib/selectors'
-import { updateProfile, updateRestaurant } from '@/services/profile-service'
+import { updateInstitution, updateProfile, updateRestaurant } from '@/services/profile-service'
 import { EntityAvatar } from '@/components/shared/entity-avatar'
 import { FormField } from '@/components/shared/form-field'
 import { PageHeader, Panel, StatCard } from '@/components/shared/page'
@@ -141,9 +141,49 @@ function RestaurantLocationForm({ latitude, longitude }: { latitude?: number; lo
   )
 }
 
+function InstitutionNeedsForm({ institution }: { institution: SocialInstitution }) {
+  const [mealsNeeded, setMealsNeeded] = useState(String(institution.mealsNeeded))
+  const [urgency, setUrgency] = useState<DonationUrgency>(institution.donationUrgency ?? 'medium')
+  const [error, setError] = useState('')
+  const [save, saving] = useAction(updateInstitution, { success: 'Institution donation needs updated' })
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    const count = Number(mealsNeeded)
+    if (!Number.isInteger(count) || count < 1) {
+      setError('Enter a whole number greater than zero.')
+      return
+    }
+    setError('')
+    save({ mealsNeeded: count, donationUrgency: urgency })
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      <p className="text-sm leading-relaxed text-muted-foreground">These values help donors understand how urgently your community needs food. Each donation keeps a snapshot for fair, consistent contribution scoring.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Meals needed per day" error={error} hint="The number of people or meal portions you currently need.">
+          {(field) => <Input {...field} type="number" min={1} step={1} value={mealsNeeded} onChange={(event) => setMealsNeeded(event.target.value)} inputMode="numeric" />}
+        </FormField>
+        <FormField label="Donation urgency" hint="Set this to reflect the current situation, and update it when needs change.">
+          {(field) => (
+            <select {...field} value={urgency} onChange={(event) => setUrgency(event.target.value as DonationUrgency)} className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+              <option value="low">Low — needs are stable</option>
+              <option value="medium">Medium — regular support needed</option>
+              <option value="high">High — urgent food shortage</option>
+            </select>
+          )}
+        </FormField>
+      </div>
+      <Button type="submit" disabled={saving} className="self-start">{saving ? 'Saving…' : 'Save donation needs'}</Button>
+    </form>
+  )
+}
+
 export function ProfileView() {
   const db = useDb()
   const user = useCurrentUser()
+  const institution = useMyInstitution()
   const hydrated = useHydrated()
   if (!hydrated || !user) return <div className="h-80 animate-pulse rounded-3xl bg-muted" />
 
@@ -180,6 +220,11 @@ export function ProfileView() {
       {user.role === 'restaurant' && restaurant && (
         <Panel title="Restaurant location" description="Coordinates power the customer nearby search and distance sorting.">
           <RestaurantLocationForm key={`${restaurant.latitude ?? ''}-${restaurant.longitude ?? ''}`} latitude={restaurant.latitude} longitude={restaurant.longitude} />
+        </Panel>
+      )}
+      {user.role === 'institution' && institution && (
+        <Panel title="Donation needs" description="Urgency and daily meal requirements help prioritize community support.">
+          <InstitutionNeedsForm key={`${institution.id}-${institution.mealsNeeded}-${institution.donationUrgency}`} institution={institution} />
         </Panel>
       )}
     </div>
