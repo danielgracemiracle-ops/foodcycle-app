@@ -165,7 +165,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
                   <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold leading-snug">{institution.name}</h3>
-                      <Badge variant="destructive">Urgent</Badge>
+                      <Badge variant="destructive">Kebutuhan tinggi</Badge>
                     </div>
                     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                       <MapPin className="size-4 shrink-0" aria-hidden="true" />
