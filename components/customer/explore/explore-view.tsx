@@ -26,7 +26,7 @@ import { FilterPanel } from './filter-panel'
 import { distanceKm, type Coordinates } from '@/lib/geo'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const NearbyMap = dynamic(() => import('./nearby-map'), {
   ssr: false,
@@ -183,11 +183,13 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
         <CardContent>
           <fieldset className="mb-4 flex flex-col gap-2">
             <legend className="text-sm font-medium">Filter tingkat kebutuhan</legend>
-            <RadioGroup
-              value={needFilter}
-              onValueChange={(value) => setNeedFilter(value as NeedFilter)}
+            <ToggleGroup
+              value={[needFilter]}
+              onValueChange={(value) => setNeedFilter((value[0] as NeedFilter) ?? 'all')}
               aria-label="Filter tingkat kebutuhan"
-              className="flex flex-wrap items-center gap-x-4 gap-y-2"
+              variant="outline"
+              size="sm"
+              className="flex flex-wrap"
             >
               {[
                 { value: 'all', label: 'Semua', count: institutionCounts.all },
@@ -195,12 +197,11 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
                 { value: 'medium', label: 'Sedang', count: institutionCounts.medium },
                 { value: 'low', label: 'Rendah', count: institutionCounts.low },
               ].map((option) => (
-                <label key={option.value} className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem id={`need-filter-${option.value}`} value={option.value} />
+                <ToggleGroupItem key={option.value} value={option.value} aria-label={`${option.label}: ${option.count} panti`}>
                   {option.label} ({option.count})
-                </label>
+                </ToggleGroupItem>
               ))}
-            </RadioGroup>
+            </ToggleGroup>
             <p className="text-xs text-muted-foreground" aria-live="polite">
               Menampilkan {visibleInstitutions.length} dari {institutionsWithNeeds.length} panti.
             </p>
