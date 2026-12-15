@@ -52,7 +52,7 @@ export function FoodCard({ food, reason, className, distanceKm }: { food: Food; 
           sizes="(min-width: 1024px) 280px, 50vw"
           className={cn('object-cover transition-transform duration-500 group-hover:scale-105', soldOut && 'grayscale')}
         />
-        <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1 sm:top-3 sm:left-3 sm:gap-1.5">
+        <div className="absolute top-2 right-10 left-2 flex flex-wrap items-center gap-1 sm:top-3 sm:right-12 sm:left-3 sm:gap-1.5">
           {discount > 0 && (
             <span className="rounded-full bg-foreground px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-background sm:px-2 sm:text-xs">
               -{discount}%
