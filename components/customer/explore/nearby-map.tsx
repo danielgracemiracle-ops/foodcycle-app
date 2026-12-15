@@ -4,6 +4,7 @@ import { GoogleMap, InfoWindowF, MarkerF } from '@react-google-maps/api'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import type { Food, Restaurant } from '@/types'
+import { distanceKm } from '@/lib/geo'
 import { formatRupiah } from '@/lib/format'
 import { useGoogleMapsLoader } from '@/components/shared/google-maps-loader'
 
@@ -75,7 +76,7 @@ export default function NearbyMap({
               <MarkerF
                 key={restaurant.id}
                 position={{ lat: restaurant.latitude!, lng: restaurant.longitude! }}
-                title={`${restaurant.name}: ${restaurantFoods.length} available food items`}
+                title={`${restaurant.name}: ${center ? `${distanceKm(center, { latitude: restaurant.latitude!, longitude: restaurant.longitude! }).toFixed(1)} km away` : `${restaurant.distanceKm.toFixed(1)} km away`}; ${restaurantFoods.length} available food items`}
                 onClick={() => setSelectedRestaurantId(restaurant.id)}
               />
             ))}
@@ -86,6 +87,12 @@ export default function NearbyMap({
               >
                 <div className="flex max-h-60 max-w-64 flex-col gap-3 overflow-y-auto text-sm">
                   <p className="font-semibold">{selectedRestaurant.restaurant.name}</p>
+                  <p className="text-muted-foreground">
+                    {center ? 'From your location' : 'Distance'} ·{' '}
+                    {center
+                      ? distanceKm(center, { latitude: selectedRestaurant.restaurant.latitude!, longitude: selectedRestaurant.restaurant.longitude! }).toFixed(1)
+                      : selectedRestaurant.restaurant.distanceKm.toFixed(1)} km
+                  </p>
                   {selectedRestaurant.foods.map((food) => (
                     <div key={food.id} className="flex flex-col gap-1 border-t pt-2">
                       <p className="font-medium">{food.name}</p>
