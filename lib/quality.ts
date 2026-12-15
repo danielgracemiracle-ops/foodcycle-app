@@ -45,16 +45,16 @@ export function qualityLabel(score: number): QualityLabel {
 }
 
 export const GRADE_INFO: Record<FoodGrade, { label: string; description: string }> = {
-  A: { label: '0–20% used', description: '0–20% of the category reference duration has elapsed.' },
-  B: { label: '20–40% used', description: '20–40% of the category reference duration has elapsed.' },
-  C: { label: '40–60% used', description: '40–60% of the category reference duration has elapsed.' },
-  D: { label: '60–80% used', description: '60–80% of the category reference duration has elapsed.' },
-  E: { label: '80–100% used', description: '80–100% of the category reference duration has elapsed.' },
-  Expired: { label: 'Reference window elapsed', description: 'The category reference duration has elapsed; this is not a safety expiration result.' },
+  A: { label: '0–20% waktu', description: '0–20% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  B: { label: '20–40% waktu', description: '20–40% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  C: { label: '40–60% waktu', description: '40–60% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  D: { label: '60–80% waktu', description: '60–80% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  E: { label: '80–100% waktu', description: '80–100% dari durasi acuan kategori makanan telah berlalu sejak makanan disiapkan.' },
+  Expired: { label: 'Acuan berlalu', description: 'Durasi acuan kategori telah berlalu. Ini bukan hasil pemeriksaan keamanan atau tanggal kedaluwarsa.' },
 }
 
 export const GRADE_DISCLAIMER =
-  'Food Grade is a pilot quality-window estimate based on configured category durations, not an expiry date or food-safety certification. Validate durations against local rules; safe storage is self-reported and must be checked separately.'
+  'Food Grade memperkirakan berapa banyak waktu acuan kategori yang telah berlalu sejak makanan disiapkan—bukan persentase makanan yang tersisa, tanggal kedaluwarsa, atau sertifikasi keamanan pangan. Durasi ini hanya acuan; kondisi penyimpanan dan keamanan tetap perlu diperiksa.'
 
 export const FOOD_REFERENCE_HOURS: Record<string, number> = {
   'Rice & Rice Dishes': 8, 'Meat & Poultry': 8, Seafood: 6, 'Noodles & Pasta': 9,

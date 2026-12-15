@@ -1,6 +1,6 @@
 'use client'
 
-import { SearchX, Search, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
+import { AlertTriangle, Building2, SearchX, Search, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 import type { FoodCategory } from '@/types'
@@ -24,6 +24,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { FilterPanel } from './filter-panel'
 import { distanceKm, type Coordinates } from '@/lib/geo'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 const NearbyMap = dynamic(() => import('./nearby-map'), {
   ssr: false,
@@ -58,6 +60,12 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
   const restaurants = useMemo(() => new Map(db.restaurants.map((r) => [r.id, r])), [db.restaurants])
   const foods = useMemo(() => marketplaceFoods(db), [db])
+  const urgentInstitutions = useMemo(
+    () => db.institutions
+      .filter((institution) => institution.verification === 'approved' && institution.acceptingDonations && institution.donationUrgency === 'high')
+      .sort((a, b) => b.mealsNeeded - a.mealsNeeded),
+    [db.institutions],
+  )
   const locatedRestaurantCount = useMemo(
     () => db.restaurants.filter((restaurant) => restaurant.verification === 'approved' && Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude)).length,
     [db.restaurants],
@@ -129,6 +137,53 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Explore surplus food" description="Search by food, restaurant or category. Everything here is ready for pickup soon." />
+
+      <Card className="border-destructive/20 bg-destructive/5">
+        <CardHeader className="gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
+              <CardTitle>Urgensi Donasi</CardTitle>
+              <Badge variant="destructive">{urgentInstitutions.length} tempat urgent</Badge>
+            </div>
+            <CardDescription>Panti dan tempat yang paling membutuhkan bantuan makanan saat ini.</CardDescription>
+          </div>
+          <Button
+            variant="outline"
+            className="shrink-0"
+            aria-pressed={filters.donation}
+            onClick={() => setFilters((current) => ({ ...current, donation: !current.donation }))}
+          >
+            {filters.donation ? 'Tampilkan semua makanan' : 'Lihat makanan untuk donasi'}
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {urgentInstitutions.length > 0 ? (
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {urgentInstitutions.slice(0, 3).map((institution) => (
+                <li key={institution.id}>
+                  <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold leading-snug">{institution.name}</h3>
+                      <Badge variant="destructive">Urgent</Badge>
+                    </div>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <MapPin className="size-4 shrink-0" aria-hidden="true" />
+                      {institution.city}
+                    </p>
+                    <p className="flex items-center gap-1.5 text-sm font-medium">
+                      <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      Membutuhkan {institution.mealsNeeded.toLocaleString('id-ID')} porsi makanan
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Belum ada tempat terverifikasi yang menandai kebutuhan donasinya sebagai urgent.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <div className="relative flex-1">

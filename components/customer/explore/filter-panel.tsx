@@ -95,6 +95,7 @@ export function FilterPanel({ initial, onApply }: { initial: Filters; onApply: (
       </Group>
 
       <Group title="Food Grade">
+        <p className="text-xs leading-relaxed text-muted-foreground">Persentase menunjukkan bagian waktu acuan kategori yang sudah berlalu sejak makanan disiapkan, bukan sisa makanan atau jaminan aman. Contoh: acuan nasi 8 jam, Grade A berarti sekitar 0–1 jam 36 menit telah berlalu.</p>
         <div className="flex flex-wrap gap-2">
           {GRADES.map((g) => (
             <Chip key={g} active={draft.grades.includes(g)} onClick={() => set('grades', toggle(draft.grades, g))}>
