@@ -79,7 +79,16 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
       : institutionsWithNeeds.filter((institution) => institution.donationUrgency === needFilter),
     [institutionsWithNeeds, needFilter],
   )
-  const urgentInstitutionCount = institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'high').length
+  const institutionCounts = useMemo(
+    () => ({
+      all: institutionsWithNeeds.length,
+      high: institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'high').length,
+      medium: institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'medium').length,
+      low: institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'low').length,
+    }),
+    [institutionsWithNeeds],
+  )
+  const urgentInstitutionCount = institutionCounts.high
   const locatedRestaurantCount = useMemo(
     () => db.restaurants.filter((restaurant) => restaurant.verification === 'approved' && Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude)).length,
     [db.restaurants],
@@ -181,14 +190,14 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
               className="flex flex-wrap items-center gap-x-4 gap-y-2"
             >
               {[
-                { value: 'all', label: 'Semua' },
-                { value: 'high', label: 'Tinggi' },
-                { value: 'medium', label: 'Sedang' },
-                { value: 'low', label: 'Rendah' },
+                { value: 'all', label: 'Semua', count: institutionCounts.all },
+                { value: 'high', label: 'Tinggi', count: institutionCounts.high },
+                { value: 'medium', label: 'Sedang', count: institutionCounts.medium },
+                { value: 'low', label: 'Rendah', count: institutionCounts.low },
               ].map((option) => (
                 <label key={option.value} className="flex items-center gap-2 text-sm">
                   <RadioGroupItem id={`need-filter-${option.value}`} value={option.value} />
-                  {option.label}
+                  {option.label} ({option.count})
                 </label>
               ))}
             </RadioGroup>
