@@ -8,6 +8,7 @@ import {
   ratingToScore,
 } from '@/lib/quality'
 import type { FoodCategory, Review } from '@/types'
+import { createSeed } from '@/data/seed'
 import { NOW } from '../fixtures'
 
 describe('Quality score & food grade (lib/quality.ts)', () => {
@@ -54,6 +55,16 @@ describe('Quality score & food grade (lib/quality.ts)', () => {
   it('UT-Q08: a listing is expired once its category reference duration has elapsed', () => {
     const food = { category: 'Seafood' as FoodCategory, foodCategories: ['Seafood'] as FoodCategory[], createdAt: new Date(NOW - 6 * 3600_000).toISOString() }
     expect(calculateFoodGrade(food, NOW)).toMatchObject({ grade: 'Expired', percentUsed: 100, referenceHours: 6 })
+  })
+
+  it('UT-Q10: demo seed keeps accounts and covers varied non-expired grade labels', () => {
+    const seed = createSeed(NOW)
+    const grades = new Set(seed.foods.map((food) => calculateFoodGrade(food, NOW).grade))
+    expect(seed.users.some((user) => user.email === 'customer@foodcycle.id')).toBe(true)
+    expect(seed.users.some((user) => user.email === 'admin@foodcycle.id')).toBe(true)
+    expect(seed.foods.length).toBeGreaterThan(20)
+    expect(grades).toEqual(new Set(['A', 'B', 'C', 'D', 'E']))
+    expect(grades.has('Expired')).toBe(false)
   })
 
   it('UT-Q09: discount percent, and 0 for invalid prices', () => {

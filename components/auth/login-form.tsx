@@ -100,22 +100,24 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-secondary/50 p-4">
-        <p className="text-sm font-semibold">Demo accounts</p>
-        <p className="text-xs text-muted-foreground">
-          Password for all: <code className="font-mono">password123</code>
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <Button key={acc.email} type="button" variant="outline" onClick={() => fillDemo(acc)} className="h-auto justify-start rounded-xl py-2 text-left">
-              <span className="flex flex-col">
-                <span className="text-sm font-semibold">{acc.label}</span>
-                <span className="truncate text-[11px] font-normal text-muted-foreground">{acc.email}</span>
-              </span>
-            </Button>
-          ))}
+      {DEMO_ACCOUNTS.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-secondary/50 p-4">
+          <p className="text-sm font-semibold">Demo accounts</p>
+          <p className="text-xs text-muted-foreground">
+            Password for all: <code className="font-mono">password123</code>
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {DEMO_ACCOUNTS.map((acc) => (
+              <Button key={acc.email} type="button" variant="outline" onClick={() => fillDemo(acc)} className="h-auto justify-start rounded-xl py-2 text-left">
+                <span className="flex flex-col">
+                  <span className="text-sm font-semibold">{acc.label}</span>
+                  <span className="truncate text-[11px] font-normal text-muted-foreground">{acc.email}</span>
+                </span>
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <p className="text-center text-sm text-muted-foreground">
         New to FoodCycle?{' '}

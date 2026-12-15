@@ -21,6 +21,20 @@ for (const { id, latitude, longitude } of demoSeed.restaurants) {
 }
 
 function addDemoRestaurantLocations(doc: Db) {
+  const userIds = new Set(doc.users.map((user) => user.id))
+  const userEmails = new Set(doc.users.map((user) => user.email.toLowerCase()))
+  for (const user of demoSeed.users) {
+    if (!userIds.has(user.id) && !userEmails.has(user.email.toLowerCase())) doc.users.push({ ...user })
+  }
+  const foodIds = new Set(doc.foods.map((food) => food.id))
+  const seededFoods = new Map(demoSeed.foods.map((food) => [food.id, food]))
+  for (const food of doc.foods) {
+    const seeded = seededFoods.get(food.id)
+    if (seeded && !food.preparedAt) food.preparedAt = seeded.preparedAt
+  }
+  for (const food of demoSeed.foods) {
+    if (!foodIds.has(food.id)) doc.foods.push({ ...food })
+  }
   if (doc.version >= DB_VERSION) return
   for (const restaurant of doc.restaurants) {
     if (restaurant.latitude !== undefined || restaurant.longitude !== undefined) continue
@@ -42,6 +56,7 @@ function refreshDemoFoods(doc: Db, now = Date.now()) {
     const shift = Math.ceil((now - end) / DAY_MS) * DAY_MS
     food.pickupStart = new Date(new Date(food.pickupStart).getTime() + shift).toISOString()
     food.pickupEnd = new Date(end + shift).toISOString()
+    if (food.preparedAt) food.preparedAt = new Date(new Date(food.preparedAt).getTime() + shift).toISOString()
   }
 }
 

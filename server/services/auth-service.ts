@@ -31,7 +31,7 @@ export async function login(email: string, password: string): Promise<User> {
     await signIn(normalized, password)
   } catch {
     if (process.env.NODE_ENV === 'production') throw new ServiceError('Incorrect email or password.')
-    const demo = DEMO_ACCOUNTS.find((a) => a.email === normalized && a.password === password)
+    const demo = DEMO_ACCOUNTS.find((account) => account.email === normalized && account.password === password)
     if (!demo) throw new ServiceError('Incorrect email or password.')
     try {
       await auth.api.signUpEmail({ body: { email: normalized, password, name: user.name }, headers: await headers() })

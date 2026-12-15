@@ -13,11 +13,10 @@ import type {
   User,
   UserPreferences,
 } from '@/types'
-import { calculateQualityScore, calculateGrade, ratingToScore } from '@/lib/quality'
+import { calculateQualityScore, calculateGrade, ratingToScore, getEffectiveReferenceHours } from '@/lib/quality'
 
-export const DB_VERSION = 5
+export const DB_VERSION = 6
 
-/** Development-only demo credentials; production login never accepts this fallback. */
 const DEVELOPMENT_DEMO_ACCOUNTS = [
   { role: 'customer', email: 'customer@foodcycle.id', password: 'password123', label: 'Customer' },
   { role: 'restaurant', email: 'restaurant@foodcycle.id', password: 'password123', label: 'Restaurant' },
@@ -130,8 +129,26 @@ export function createSeed(nowMs = Date.now()): Db {
     { id: 'f-nasi-uduk', restaurantId: 'r-new', name: 'Nasi Uduk Komplit', category: 'Rice', description: 'Coconut rice with fried chicken, egg, tempeh orek and sambal kacang.', image: '/foods/nasi-uduk.png', originalPrice: 27000, price: 13500, quantity: 6, window: [21, 3], ingredients: ['Coconut rice', 'Chicken', 'Egg', 'Tempeh', 'Peanut'], allergens: ['Peanut', 'Egg', 'Soy', 'Coconut'], donationAvailable: true, freshness: 93, packaging: 87, feedback: 86, rating: 4.4, ratingCount: 33, soldCount: 90, weightKg: 0.5 },
   ]
 
+  const extraVariants = [
+    { source: 0, id: 'f-chicken-rice-spicy', name: 'Spicy Chicken Rice Bowl', description: 'A chilli-forward teriyaki chicken bowl with jasmine rice and crunchy cucumber.' },
+    { source: 1, id: 'f-beef-ramen-classic', name: 'Classic Beef Ramen', description: 'Comforting beef ramen with soft egg, scallions and fragrant broth.' },
+    { source: 3, id: 'f-nasi-goreng-seafood', name: 'Nasi Goreng Seafood', description: 'Indonesian fried rice with prawns, egg and fresh vegetables.' },
+    { source: 4, id: 'f-rendang-mini', name: 'Mini Rendang Rice Box', description: 'A smaller serving of slow-cooked rendang with rice and greens.' },
+    { source: 5, id: 'f-croissant-chocolate', name: 'Chocolate Croissant Box', description: 'Buttery morning croissants filled with dark chocolate.' },
+    { source: 6, id: 'f-pandan-cheese', name: 'Pandan Cheese Bread', description: 'Soft pandan milk bread with a light cheese filling.' },
+    { source: 8, id: 'f-quinoa-chicken', name: 'Quinoa Chicken Salad', description: 'Quinoa, grilled chicken, avocado and lemon dressing.' },
+    { source: 9, id: 'f-fruit-smoothie', name: 'Tropical Fruit Smoothie', description: 'Banana and pineapple blended with spinach and chia.' },
+    { source: 11, id: 'f-gado-tempe', name: 'Gado-Gado Tempeh Bowl', description: 'Fresh vegetables, tofu and tempeh with peanut sauce.' },
+    { source: 14, id: 'f-kopi-oat', name: 'Iced Oat Coffee', description: 'Chilled espresso with oat drink and palm sugar.' },
+  ]
+  for (const variant of extraVariants) {
+    const source = foodSeeds[variant.source]
+    foodSeeds.push({ ...source, ...variant, quantity: Math.max(3, source.quantity), window: [1, 5] })
+  }
+
   const restaurantRating = new Map(restaurants.map((r) => [r.id, r.rating]))
 
+  const gradeAgeFractions = [0.08, 0.28, 0.48, 0.68, 0.88]
   const foods: Food[] = foodSeeds.map((s, i) => ({
     id: s.id,
     restaurantId: s.restaurantId,
@@ -158,6 +175,7 @@ export function createSeed(nowMs = Date.now()): Db {
     }),
     status: 'active',
     createdAt: iso(-3 - i),
+    preparedAt: iso(-getEffectiveReferenceHours(undefined, s.category) * gradeAgeFractions[i % gradeAgeFractions.length]),
   }))
 
   const foodById = new Map(foods.map((f) => [f.id, f]))
