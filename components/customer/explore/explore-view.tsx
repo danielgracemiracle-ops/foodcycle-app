@@ -188,7 +188,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
               onValueChange={(value) => setNeedFilter((value[0] as NeedFilter) ?? 'all')}
               aria-label="Filter tingkat kebutuhan"
               variant="outline"
-              size="sm"
+              size="default"
               className="flex flex-wrap"
             >
               {[
