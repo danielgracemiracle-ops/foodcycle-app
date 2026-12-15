@@ -140,6 +140,20 @@ export function createSeed(nowMs = Date.now()): Db {
     { source: 9, id: 'f-fruit-smoothie', name: 'Tropical Fruit Smoothie', description: 'Banana and pineapple blended with spinach and chia.' },
     { source: 11, id: 'f-gado-tempe', name: 'Gado-Gado Tempeh Bowl', description: 'Fresh vegetables, tofu and tempeh with peanut sauce.' },
     { source: 14, id: 'f-kopi-oat', name: 'Iced Oat Coffee', description: 'Chilled espresso with oat drink and palm sugar.' },
+    { source: 0, id: 'f-chicken-rice-sambal', name: 'Chicken Rice Sambal Matah', description: 'Grilled chicken and jasmine rice topped with fresh Balinese shallot and lemongrass sambal.' },
+    { source: 1, id: 'f-beef-ramen-miso', name: 'Miso Beef Ramen', description: 'Beef ramen in a savoury miso broth with egg and fresh scallions.' },
+    { source: 2, id: 'f-dimsum-chicken', name: 'Chicken Siomay Box', description: 'Steamed chicken siomay with a mix of savoury bites, ready to share.' },
+    { source: 3, id: 'f-nasi-goreng-sambal', name: 'Nasi Goreng Sambal Hijau', description: 'Wok-fried rice with egg and a punchy green chilli sambal.' },
+    { source: 4, id: 'f-rendang-sambal', name: 'Rendang Sambal Rice Box', description: 'Slow-cooked beef rendang served with rice, greens and sambal.' },
+    { source: 5, id: 'f-croissant-almond', name: 'Almond Croissant Box', description: 'Flaky butter croissants finished with toasted almond and a light dusting of sugar.' },
+    { source: 7, id: 'f-banana-walnut', name: 'Banana Walnut Loaf', description: 'Moist banana bread with crunchy walnuts, sliced and ready to enjoy.' },
+    { source: 8, id: 'f-quinoa-chickpea', name: 'Quinoa Chickpea Bowl', description: 'Tri-colour quinoa with chickpeas, tomato and a bright lemon-tahini dressing.' },
+    { source: 10, id: 'f-smoothie-pineapple', name: 'Pineapple Green Smoothie', description: 'A refreshing blend of spinach, banana, pineapple and chia.' },
+    { source: 11, id: 'f-gado-tempe-spicy', name: 'Gado-Gado Tempeh Sambal', description: 'Fresh vegetables, tofu and tempeh with rich peanut sauce and sambal.' },
+    { source: 12, id: 'f-pisang-madu', name: 'Pisang Goreng Madu', description: 'Golden fried banana pieces with a sweet honey glaze.' },
+    { source: 13, id: 'f-risoles-vegetable', name: 'Risoles Sayur Set', description: 'Crispy Indonesian pastry rolls filled with creamy vegetables.' },
+    { source: 15, id: 'f-mie-ayam-pangsit', name: 'Mie Ayam Pangsit', description: 'Springy egg noodles with sweet soy chicken, greens and crispy wonton.' },
+    { source: 16, id: 'f-nasi-uduk-balado', name: 'Nasi Uduk Telur Balado', description: 'Fragrant coconut rice with egg, tempeh and spicy balado sambal.' },
   ]
   for (const variant of extraVariants) {
     const source = foodSeeds[variant.source]
