@@ -21,6 +21,7 @@ export const RULES = {
   register: { name: 'register', limit: 5, windowSeconds: 60 * 60 },
   password: { name: 'password', limit: 6, windowSeconds: 15 * 60 },
   upload: { name: 'upload', limit: 30, windowSeconds: 10 * 60 },
+  checkout: { name: 'checkout', limit: 10, windowSeconds: 10 * 60 },
   refund: { name: 'refund', limit: 5, windowSeconds: 60 * 60 },
   payout: { name: 'payout', limit: 5, windowSeconds: 60 * 60 },
   rating: { name: 'rating', limit: 20, windowSeconds: 60 * 60 },

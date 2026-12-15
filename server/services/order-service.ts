@@ -82,6 +82,7 @@ export async function removeFromCart(foodId: string) {
 export async function saveCheckoutDraft(draft: CheckoutDraft) {
   await delay(400)
   const user = requireUser('customer')
+  await limit(RULES.checkout, user.id)
   const db = getDb()
   const previousKey = db.checkoutDrafts[user.id]?.holdKey
   if (previousKey) await releaseCheckout(previousKey, user.id).catch(() => {})
@@ -155,6 +156,7 @@ async function appOrigin() {
 /** Creates a Duitku invoice for the held cart and returns the hosted payment page URL. */
 export async function startPayment(paymentCode: string): Promise<{ paymentUrl: string; merchantOrderId: string }> {
   const user = requireUser('customer')
+  await limit(RULES.checkout, user.id)
   if (typeof paymentCode !== 'string' || !/^[A-Z0-9]{2,4}$/.test(paymentCode)) throw new ServiceError('Please choose a payment method.')
   const { db, draft, cart, total, minutesLeft } = activeCheckout(user.id)
 
