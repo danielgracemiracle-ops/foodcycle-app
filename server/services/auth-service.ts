@@ -12,6 +12,11 @@ import { notifyAdmins, requireUser, ServiceError, uid } from './utils'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+export type RegistrationResult = {
+  user: User
+  emailVerificationRequired: boolean
+}
+
 function startSession(user: User, device: string) {
   const db = getDb()
   db.session = { userId: user.id, createdAt: new Date().toISOString(), device }
@@ -29,7 +34,15 @@ export async function login(email: string, password: string): Promise<User> {
   if (user.status === 'suspended') throw new ServiceError('This account has been suspended. Please contact support.')
   try {
     await signIn(normalized, password)
-  } catch {
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'body' in error &&
+      typeof error.body === 'object' && error.body !== null && 'code' in error.body
+        ? error.body.code
+        : undefined
+    if (code === 'EMAIL_NOT_VERIFIED') {
+      throw new ServiceError('Please verify your email. We sent a fresh link to your inbox.')
+    }
     if (process.env.NODE_ENV === 'production') throw new ServiceError('Incorrect email or password.')
     const demo = DEMO_ACCOUNTS.find((account) => account.email === normalized && account.password === password)
     if (!demo) throw new ServiceError('Incorrect email or password.')
@@ -43,7 +56,7 @@ export async function login(email: string, password: string): Promise<User> {
   return user
 }
 
-export async function register(input: RegisterInput): Promise<User> {
+export async function register(input: RegisterInput): Promise<RegistrationResult> {
   await limit(RULES.register)
   const email = input.email.trim().toLowerCase()
   if (!EMAIL_RE.test(email)) throw new ServiceError('Please enter a valid email address.')
@@ -62,7 +75,15 @@ export async function register(input: RegisterInput): Promise<User> {
     throw new ServiceError('An account with this email already exists.')
 
   try {
-    await auth.api.signUpEmail({ body: { email, password: input.password, name: input.name.trim() }, headers: await headers() })
+    await auth.api.signUpEmail({
+      body: {
+        email,
+        password: input.password,
+        name: input.name.trim(),
+        callbackURL: '/login?verified=1',
+      },
+      headers: await headers(),
+    })
   } catch {
     throw new ServiceError('We could not create this account. Try a different email or sign in.')
   }
@@ -149,7 +170,10 @@ export async function register(input: RegisterInput): Promise<User> {
     draft.carts[userId] = []
   })
   startSession(user, (await headers()).get('user-agent') ?? 'Unknown device')
-  return user
+  return {
+    user,
+    emailVerificationRequired: process.env.NODE_ENV === 'production',
+  }
 }
 
 export async function logout() {

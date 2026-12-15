@@ -23,6 +23,7 @@ export function LoginForm() {
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const emailVerified = params.get('verified') === '1'
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -55,6 +56,11 @@ export function LoginForm() {
         <h1 className="font-heading text-3xl font-bold tracking-tight">Welcome back</h1>
         <p className="text-muted-foreground">Log in to rescue food and track your impact.</p>
       </div>
+      {emailVerified && (
+        <p role="status" className="rounded-xl bg-accent px-4 py-3 text-sm font-medium text-foreground">
+          Email verified. You can now log in.
+        </p>
+      )}
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <FormField label="Email">
