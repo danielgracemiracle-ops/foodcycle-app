@@ -160,7 +160,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
         <CardContent>
           {urgentInstitutions.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {urgentInstitutions.slice(0, 3).map((institution) => (
+              {urgentInstitutions.map((institution) => (
                 <li key={institution.id}>
                   <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4">
                     <div className="flex items-start justify-between gap-2">
