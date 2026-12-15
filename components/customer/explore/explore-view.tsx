@@ -64,7 +64,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
   const foods = useMemo(() => marketplaceFoods(db), [db])
   const institutionsWithNeeds = useMemo(
     () => db.institutions
-      .filter((institution) => institution.verification === 'approved' && institution.acceptingDonations && institution.donationUrgency !== 'low')
+      .filter((institution) => institution.verification === 'approved' && institution.acceptingDonations)
       .sort((a, b) => {
         return URGENCY_ORDER[a.donationUrgency] - URGENCY_ORDER[b.donationUrgency] || b.mealsNeeded - a.mealsNeeded
       }),
@@ -151,7 +151,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
               <CardTitle>Urgensi Donasi</CardTitle>
               <Badge variant="destructive">{urgentInstitutionCount} tempat urgent</Badge>
             </div>
-            <CardDescription>Panti terverifikasi yang menerima donasi, diurutkan dari kebutuhan tinggi hingga sedang.</CardDescription>
+            <CardDescription>Panti terverifikasi yang menerima donasi, diurutkan dari kebutuhan tinggi hingga rendah.</CardDescription>
           </div>
           <Button
             variant="outline"
@@ -170,8 +170,8 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
                   <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold leading-snug">{institution.name}</h3>
-                      <Badge variant={institution.donationUrgency === 'high' ? 'destructive' : 'secondary'}>
-                        {institution.donationUrgency === 'high' ? 'Kebutuhan tinggi' : 'Kebutuhan sedang'}
+                      <Badge variant={institution.donationUrgency === 'high' ? 'destructive' : institution.donationUrgency === 'medium' ? 'secondary' : 'outline'}>
+                        {institution.donationUrgency === 'high' ? 'Kebutuhan tinggi' : institution.donationUrgency === 'medium' ? 'Kebutuhan sedang' : 'Kebutuhan rendah'}
                       </Badge>
                     </div>
                     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -187,7 +187,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
               ))}
             </ul>
           ) : (
-            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Belum ada tempat terverifikasi yang menerima donasi dengan kebutuhan tinggi atau sedang.</p>
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Belum ada tempat terverifikasi yang menerima donasi.</p>
           )}
         </CardContent>
       </Card>
