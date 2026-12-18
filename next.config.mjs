@@ -10,7 +10,7 @@ const securityHeaders = [
       "default-src 'self'",
       "img-src 'self' data: blob: https:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''} https://va.vercel-scripts.com https://*.googleapis.com https://*.gstatic.com",
+      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''} https://va.vercel-scripts.com https://*.googleapis.com https://*.gstatic.com`,
       "connect-src 'self' https://*.vercel-storage.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://*.googleapis.com https://*.gstatic.com",
       "worker-src 'self' blob:",
       "font-src 'self' data: https://fonts.gstatic.com",
