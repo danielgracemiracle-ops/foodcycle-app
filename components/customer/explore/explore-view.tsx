@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, Building2, Check, HandHeart, SearchX, Search
 import { cn } from '@/lib/utils'
 import { ButtonLink } from '@/components/shared/button-link'
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import { useMemo, useState } from 'react'
 import type { DonationUrgency, FoodCategory } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
@@ -177,18 +178,31 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
     <div className="flex flex-col gap-6">
       <PageHeader title="Explore surplus food" description="Search by food, restaurant or category. Everything here is ready for pickup soon." />
 
-      <Card>
-        <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
+      <Card className="overflow-hidden border-primary/20 bg-accent/40 pt-0">
+        <CardHeader className="relative isolate gap-3 overflow-hidden px-6 py-8 sm:py-10">
+          <Image
+            src="/donation-urgency.png"
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 70vw, 100vw"
+            className="-z-20 object-cover object-right"
+            priority
+          />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background via-background/90 to-background/20" aria-hidden="true" />
+          <div className="flex max-w-md flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
-              <CardTitle>Urgensi Donasi</CardTitle>
+              <span className="flex size-9 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+                <AlertTriangle className="size-5" aria-hidden="true" />
+              </span>
+              <CardTitle className="text-xl">Urgensi Donasi</CardTitle>
               {urgentInstitutionCount > 0 && <Badge variant="destructive">{urgentInstitutionCount} urgent</Badge>}
             </div>
-            <CardDescription>Pilih panti untuk langsung mengirim makanan ke sana.</CardDescription>
+            <CardDescription className="text-pretty text-foreground/80">
+              Pilih panti untuk langsung mengirim makanan ke sana.
+            </CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 pt-2">
           <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">Filter tingkat kebutuhan</legend>
             <ToggleGroup
@@ -222,7 +236,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
                       onClick={() => chooseInstitution(institution.id)}
                       aria-pressed={selected}
                       className={cn(
-                        'group flex h-full w-full flex-col gap-3 rounded-xl border bg-background p-4 text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                        'group flex h-full w-full flex-col gap-3 rounded-xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                         selected && 'border-primary bg-accent/50',
                       )}
                     >
