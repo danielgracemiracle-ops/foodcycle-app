@@ -3,7 +3,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import type { Db, Restaurant, SocialInstitution, User } from '@/types'
-import { getServerSnapshot, getSnapshot, subscribe } from '@/services/mock-db'
+import { getServerSnapshot, getSnapshot, subscribe } from '@/lib/services/mock-db'
 
 /** Reactive read access to the mock database. Swap for SWR + Supabase queries later. */
 export function useDbSnapshot() {

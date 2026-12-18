@@ -7,7 +7,7 @@ import type { Refund } from '@/types'
 import { useDb, useHydrated } from '@/hooks/use-db'
 import { formatDate, formatRupiah } from '@/lib/format'
 import { refundPhotoUrl } from '@/lib/refund'
-import { completeRefund, reviewRefund } from '@/services/admin-service'
+import { completeRefund, reviewRefund } from '@/lib/services/admin-service'
 
 const STATUS: Record<Refund['status'], { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
   requested: { label: 'Needs review', variant: 'outline' },

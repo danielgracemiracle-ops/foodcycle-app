@@ -15,6 +15,7 @@ const toOrigin = (value?: string) => {
 }
 
 const isDev = process.env.NODE_ENV === 'development'
+export const requireVerification = process.env.NODE_ENV === 'production'
 
 const baseURL =
   process.env.BETTER_AUTH_URL ||
@@ -41,7 +42,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    requireEmailVerification: false,
+    requireEmailVerification: requireVerification,
     sendResetPassword: async ({ user, url }) => {
       const domain = process.env.RESEND_EMAIL_DOMAIN
       if (!process.env.RESEND_API_KEY || !domain) {
@@ -59,8 +60,9 @@ export const auth = betterAuth({
   },
   emailVerification: {
     expiresIn: 60 * 60,
-    sendOnSignUp: false,
-    sendOnSignIn: false,
+    sendOnSignUp: requireVerification,
+    sendOnSignIn: requireVerification,
+    autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       const domain = process.env.RESEND_EMAIL_DOMAIN
       if (!process.env.RESEND_API_KEY || !domain) {

@@ -163,4 +163,4 @@ classDiagram
   Checkout "1" -- "*" StockHold
 ```
 
-Tabel Postgres saat ini (`lib/db/schema.ts`): `food_stock`, `checkouts`, `stock_holds`, serta tabel Better Auth. Entitas lain masih dilayani oleh lapisan layanan dengan data contoh (`services/mock-db.ts`). Memindahkannya ke Postgres tercatat sebagai risiko R07.
+Tabel Postgres saat ini (`lib/db/schema.ts`): `food_stock`, `checkouts`, `stock_holds`, serta tabel Better Auth. Entitas lain masih dilayani oleh lapisan layanan dengan data contoh (`server/services/mock-db.ts`). Memindahkannya ke Postgres tercatat sebagai risiko R07.

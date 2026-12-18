@@ -7,7 +7,7 @@ import { useAction } from '@/hooks/use-db'
 import { formatDateTime, formatRupiah } from '@/lib/format'
 import { REFUND_PHOTO_MIN, REFUND_REASON_MAX, REFUND_REASON_MIN } from '@/lib/refund'
 import { RefundPhotoPicker, type PickedPhoto } from './refund-photo-picker'
-import { requestRefund } from '@/services/order-service'
+import { requestRefund } from '@/lib/services/order-service'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

@@ -3,7 +3,7 @@
 import { Logo } from '@/components/shared/logo'
 import { ButtonLink } from '@/components/shared/button-link'
 import { useCurrentUser } from '@/hooks/use-db'
-import { ROLE_HOME } from '@/services/auth-service'
+import { ROLE_HOME } from '@/lib/services/auth-service'
 
 export function SiteHeader() {
   const user = useCurrentUser()

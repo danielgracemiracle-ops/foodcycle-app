@@ -3,7 +3,7 @@
 import { Heart, MapPin, Store } from 'lucide-react'
 import { useAction, useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { marketplaceFoods } from '@/lib/selectors'
-import { toggleFavorite } from '@/services/engagement-service'
+import { toggleFavorite } from '@/lib/services/engagement-service'
 import { ButtonLink } from '@/components/shared/button-link'
 import { EntityAvatar } from '@/components/shared/entity-avatar'
 import { EmptyState, PageHeader, SectionHeader } from '@/components/shared/page'

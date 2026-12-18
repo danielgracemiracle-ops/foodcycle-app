@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import type { Role } from '@/types'
-import { ROLE_HOME } from '@/services/auth-service'
+import { ROLE_HOME } from '@/lib/services/auth-service'
 import { useCurrentUser, useHydrated } from '@/hooks/use-db'
 import { LogoMark } from './logo'
 
