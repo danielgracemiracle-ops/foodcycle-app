@@ -1,7 +1,8 @@
 'use client'
 
-import { ArrowLeft, CircleCheck, FastForward, HandHeart, House, MapPin, Receipt, Undo2, XCircle } from 'lucide-react'
+import { ArrowLeft, CircleCheck, ExternalLink, FastForward, HandHeart, House, MapPin, Receipt, Undo2, XCircle } from 'lucide-react'
 import type { Refund } from '@/types'
+import { googleMapsSearchLink, mapsLink } from '@/lib/delivery'
 import { refundDeadline } from '@/lib/refund'
 import { RefundDialog } from './refund-dialog'
 import { useCurrentUser, useAction, useDb, useHydrated } from '@/hooks/use-db'
@@ -54,6 +55,9 @@ export function OrderDetailView({ id }: { id: string }) {
   const refund = (db.refunds ?? []).find((r) => r.orderId === order.id)
   const refundBy = refundDeadline(order)
   const canRequestRefund = payment?.status === 'success' && !!refundBy && Date.now() <= refundBy.getTime()
+  const restaurantMapsHref = restaurant
+    ? googleMapsSearchLink(`${restaurant.address}, ${restaurant.city}`)
+    : undefined
 
   return (
     <div className="flex flex-col gap-6">
@@ -139,7 +143,7 @@ export function OrderDetailView({ id }: { id: string }) {
                   <img src={i.image || '/placeholder.svg'} alt="" className="size-12 rounded-lg object-cover" />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium">{i.name}</span>
-                    <span className="text-xs text-muted-foreground">{i.quantity} x {formatRupiah(i.price)}</span>
+                    <span className="text-xs text-muted-foreground">{i.quantity} pax × {formatRupiah(i.price)} each</span>
                   </div>
                   <span className="text-sm font-semibold tabular-nums">{formatRupiah(i.price * i.quantity)}</span>
                 </li>
@@ -162,6 +166,13 @@ export function OrderDetailView({ id }: { id: string }) {
                 <span className="text-muted-foreground">{pickupLabel(order.pickupStart, order.pickupEnd)}</span>
               </span>
             </p>
+            {restaurantMapsHref && (
+              <ButtonLink href={restaurantMapsHref} target="_blank" rel="noopener noreferrer" variant="outline" size="sm" className="self-start">
+                <MapPin data-icon="inline-start" />
+                Open in Google Maps
+                <span className="sr-only">(opens in a new tab)</span>
+              </ButtonLink>
+            )}
             {institution && (
               <p className="flex items-start gap-2 text-sm">
                 <HandHeart className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -180,6 +191,11 @@ export function OrderDetailView({ id }: { id: string }) {
                   {order.deliveryAddress.note && <span className="text-muted-foreground">Note: {order.deliveryAddress.note}</span>}
                 </span>
               </p>
+              <ButtonLink href={mapsLink(order.deliveryAddress.lat, order.deliveryAddress.lng)} target="_blank" rel="noopener noreferrer" variant="outline" size="sm" className="self-start">
+                <ExternalLink data-icon="inline-start" />
+                Open drop-off in Google Maps
+                <span className="sr-only">(opens in a new tab)</span>
+              </ButtonLink>
               {order.handoverCode && order.status !== 'Completed' && order.status !== 'Cancelled' && (
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-accent p-3 text-accent-foreground">
                   <span className="text-sm">Give this code to the courier on arrival</span>

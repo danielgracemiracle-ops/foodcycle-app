@@ -3,11 +3,19 @@
 export type Role = 'customer' | 'restaurant' | 'institution' | 'courier' | 'admin'
 export type AccountStatus = 'active' | 'suspended'
 export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
+export type DonationUrgency = 'low' | 'medium' | 'high'
 
-export const FOOD_CATEGORIES = ['Rice', 'Noodles', 'Bakery', 'Snacks', 'Drinks', 'Other'] as const
+export const FOOD_CATEGORIES = [
+  'Rice & Rice Dishes', 'Meat & Poultry', 'Seafood', 'Noodles & Pasta', 'Vegetables & Salad',
+  'Bread & Bakery', 'Cakes & Desserts', 'Snacks & Appetizers', 'Fruits', 'Beverages',
+  'Soups & Stews', 'Egg-Based Food',
+  // Legacy values remain readable for existing listings and filters.
+  'Rice', 'Noodles', 'Bakery', 'Snacks', 'Drinks', 'Other',
+] as const
 export type FoodCategory = (typeof FOOD_CATEGORIES)[number]
 
-export type FoodGrade = 'A' | 'B' | 'C'
+export type FoodGrade = 'A' | 'B' | 'C' | 'D' | 'E' | 'Expired'
+export type FoodStorageMethod = 'chilled' | 'frozen' | 'hot-held' | 'ambient'
 
 /** table: users */
 export interface User {
@@ -33,6 +41,8 @@ export interface Restaurant {
   address: string
   city: string
   distanceKm: number
+  latitude?: number
+  longitude?: number
   openTime: string
   closeTime: string
   phone: string
@@ -103,6 +113,7 @@ export interface SocialInstitution {
   email: string
   verification: VerificationStatus
   mealsNeeded: number
+  donationUrgency: DonationUrgency
   acceptingDonations: boolean
   openTime: string
   closeTime: string
@@ -130,6 +141,14 @@ export interface Food {
   restaurantId: string
   name: string
   category: FoodCategory
+  /** Additional classification tags; older records fall back to `category`. */
+  foodCategories?: FoodCategory[]
+  preparedAt?: string
+  storageMethod?: FoodStorageMethod
+  storageTempC?: number
+  safeHandlingConfirmed?: boolean
+  /** Recomputed by the server whenever app state is read. */
+  gradeSnapshot?: { grade: FoodGrade; percentUsed: number; elapsedHours: number; referenceHours: number; computedAt: string }
   description: string
   image: string
   originalPrice: number
@@ -281,6 +300,8 @@ export interface Donation {
   foodSummary: string
   quantity: number
   value: number
+  urgencyAtDonation?: DonationUrgency
+  needAtDonation?: number
   message?: string
   status: DonationStatus
   history: StatusEvent<DonationStatus>[]
@@ -305,6 +326,14 @@ export interface Review {
 export type NotificationType = 'order' | 'donation' | 'system' | 'promo' | 'review' | 'stock' | 'impact'
 
 /** table: notifications */
+export interface NotificationEmailContent {
+  subject?: string
+  heading?: string
+  details?: Array<{ label: string; value: string }>
+  links?: Array<{ label: string; href: string }>
+  maps?: Array<{ label: string; query: string }>
+}
+
 export interface Notification {
   id: string
   userId: string
@@ -312,8 +341,10 @@ export interface Notification {
   title: string
   message: string
   href?: string
+  emailContent?: NotificationEmailContent
   read: boolean
   createdAt: string
+  delivery?: { email: 'pending' | 'sent' | 'skipped' | 'failed' | 'processing'; whatsapp: 'pending' | 'sent' | 'skipped' | 'failed' | 'processing'; checkedAt?: string }
 }
 
 /** table: favorites */

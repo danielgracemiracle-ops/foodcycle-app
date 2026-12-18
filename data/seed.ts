@@ -13,18 +13,19 @@ import type {
   User,
   UserPreferences,
 } from '@/types'
-import { calculateQualityScore, calculateGrade, ratingToScore } from '@/lib/quality'
+import { calculateQualityScore, calculateGrade, ratingToScore, getEffectiveReferenceHours } from '@/lib/quality'
 
-export const DB_VERSION = 4
+export const DB_VERSION = 7
 
-/** Demo credentials. In production this lives in Supabase Auth, never in client state. */
-export const DEMO_ACCOUNTS = [
+const DEVELOPMENT_DEMO_ACCOUNTS = [
   { role: 'customer', email: 'customer@foodcycle.id', password: 'password123', label: 'Customer' },
   { role: 'restaurant', email: 'restaurant@foodcycle.id', password: 'password123', label: 'Restaurant' },
   { role: 'institution', email: 'institution@foodcycle.id', password: 'password123', label: 'Social Institution' },
   { role: 'courier', email: 'courier@foodcycle.id', password: 'password123', label: 'Courier' },
   { role: 'admin', email: 'admin@foodcycle.id', password: 'password123', label: 'Admin' },
 ] as const
+
+export const DEMO_ACCOUNTS = process.env.NODE_ENV === 'production' ? [] : DEVELOPMENT_DEMO_ACCOUNTS
 
 export const DEMO_COURIER: User = {
   id: 'u-courier',
@@ -66,22 +67,23 @@ export function createSeed(nowMs = Date.now()): Db {
     { id: 'u-r7', name: 'Yusuf Hakim', email: 'owner@ricecorner.id', role: 'restaurant', status: 'active', createdAt: daysAgo(5), restaurantId: 'r-new' },
   ]
 
+  // Neighborhood-level demo pins; restaurant owners can replace these with precise pickup coordinates.
   const restaurants: Restaurant[] = [
-    { id: 'r-abc', ownerId: 'u-rest', name: 'ABC Kitchen', description: 'Modern Asian comfort food cooked fresh every day in Senopati.', address: 'Jl. Senopati No. 21', city: 'Jakarta', distanceKm: 1.2, openTime: '10:00', closeTime: '22:00', phone: '+62 21 555 0101', email: 'restaurant@foodcycle.id', rating: 4.8, reviewCount: 214, verification: 'approved', defaultPickupMinutes: 90, logoColor: 'chart-1', createdAt: daysAgo(200) },
-    { id: 'r-dapur', ownerId: 'u-r2', name: 'Dapur Nusantara', description: 'Traditional Indonesian home cooking with family recipes.', address: 'Jl. Tebet Raya No. 8', city: 'Jakarta', distanceKm: 2.4, openTime: '09:00', closeTime: '21:00', phone: '+62 21 555 0202', email: 'dapur@nusantara.id', rating: 4.7, reviewCount: 186, verification: 'approved', defaultPickupMinutes: 120, logoColor: 'chart-2', createdAt: daysAgo(180) },
-    { id: 'r-bakery', ownerId: 'u-r3', name: 'Daily Bakery', description: 'Artisan breads and pastries baked every morning.', address: 'Jl. Kemang Raya No. 45', city: 'Jakarta', distanceKm: 0.8, openTime: '07:00', closeTime: '20:00', phone: '+62 21 555 0303', email: 'hello@dailybakery.id', rating: 4.9, reviewCount: 302, verification: 'approved', defaultPickupMinutes: 60, logoColor: 'chart-3', createdAt: daysAgo(170) },
-    { id: 'r-green', ownerId: 'u-r4', name: 'Green Bowl', description: 'Healthy bowls, salads and cold-pressed drinks.', address: 'Jl. Gunawarman No. 12', city: 'Jakarta', distanceKm: 3.1, openTime: '08:00', closeTime: '21:00', phone: '+62 21 555 0404', email: 'hi@greenbowl.id', rating: 4.6, reviewCount: 98, verification: 'approved', defaultPickupMinutes: 90, logoColor: 'chart-4', createdAt: daysAgo(150) },
-    { id: 'r-kopi', ownerId: 'u-r5', name: 'Kopi Senja', description: 'Neighbourhood coffee shop with homemade snacks and cakes.', address: 'Jl. Cikini Raya No. 30', city: 'Jakarta', distanceKm: 1.9, openTime: '07:00', closeTime: '23:00', phone: '+62 21 555 0505', email: 'halo@kopisenja.id', rating: 4.5, reviewCount: 143, verification: 'approved', defaultPickupMinutes: 60, logoColor: 'chart-5', createdAt: daysAgo(140) },
-    { id: 'r-sehat', ownerId: 'u-r6', name: 'Warung Sehat', description: 'Affordable, wholesome Indonesian dishes and snacks.', address: 'Jl. Menteng Raya No. 5', city: 'Jakarta', distanceKm: 4.2, openTime: '08:00', closeTime: '20:00', phone: '+62 21 555 0606', email: 'warung@sehat.id', rating: 4.4, reviewCount: 77, verification: 'approved', defaultPickupMinutes: 120, logoColor: 'chart-2', createdAt: daysAgo(130) },
-    { id: 'r-new', ownerId: 'u-r7', name: 'Rice Corner', description: 'Rice bowls and noodle dishes for busy city workers.', address: 'Jl. Sudirman Kav. 52', city: 'Jakarta', distanceKm: 2.8, openTime: '10:00', closeTime: '21:00', phone: '+62 21 555 0707', email: 'owner@ricecorner.id', rating: 4.3, reviewCount: 41, verification: 'approved', defaultPickupMinutes: 90, logoColor: 'chart-1', createdAt: daysAgo(5) },
-    { id: 'r-pending', ownerId: 'u-r8', name: 'Sate Pak Kumis', description: 'Charcoal-grilled satay since 1998.', address: 'Jl. Sabang No. 17', city: 'Jakarta', distanceKm: 3.6, openTime: '16:00', closeTime: '23:00', phone: '+62 21 555 0808', email: 'sate@pakkumis.id', rating: 0, reviewCount: 0, verification: 'pending', defaultPickupMinutes: 60, logoColor: 'chart-5', createdAt: daysAgo(1) },
+    { id: 'r-abc', ownerId: 'u-rest', name: 'ABC Kitchen', description: 'Modern Asian comfort food cooked fresh every day in Senopati.', address: 'Jl. Senopati No. 21', city: 'Jakarta', distanceKm: 1.2, latitude: -6.2297, longitude: 106.8084, openTime: '10:00', closeTime: '22:00', phone: '+62 21 555 0101', email: 'restaurant@foodcycle.id', rating: 4.8, reviewCount: 214, verification: 'approved', defaultPickupMinutes: 90, logoColor: 'chart-1', createdAt: daysAgo(200) },
+    { id: 'r-dapur', ownerId: 'u-r2', name: 'Dapur Nusantara', description: 'Traditional Indonesian home cooking with family recipes.', address: 'Jl. Tebet Raya No. 8', city: 'Jakarta', distanceKm: 2.4, latitude: -6.2291, longitude: 106.8523, openTime: '09:00', closeTime: '21:00', phone: '+62 21 555 0202', email: 'dapur@nusantara.id', rating: 4.7, reviewCount: 186, verification: 'approved', defaultPickupMinutes: 120, logoColor: 'chart-2', createdAt: daysAgo(180) },
+    { id: 'r-bakery', ownerId: 'u-r3', name: 'Daily Bakery', description: 'Artisan breads and pastries baked every morning.', address: 'Jl. Kemang Raya No. 45', city: 'Jakarta', distanceKm: 0.8, latitude: -6.2607, longitude: 106.8149, openTime: '07:00', closeTime: '20:00', phone: '+62 21 555 0303', email: 'hello@dailybakery.id', rating: 4.9, reviewCount: 302, verification: 'approved', defaultPickupMinutes: 60, logoColor: 'chart-3', createdAt: daysAgo(170) },
+    { id: 'r-green', ownerId: 'u-r4', name: 'Green Bowl', description: 'Healthy bowls, salads and cold-pressed drinks.', address: 'Jl. Gunawarman No. 12', city: 'Jakarta', distanceKm: 3.1, latitude: -6.2301, longitude: 106.8098, openTime: '08:00', closeTime: '21:00', phone: '+62 21 555 0404', email: 'hi@greenbowl.id', rating: 4.6, reviewCount: 98, verification: 'approved', defaultPickupMinutes: 90, logoColor: 'chart-4', createdAt: daysAgo(150) },
+    { id: 'r-kopi', ownerId: 'u-r5', name: 'Kopi Senja', description: 'Neighbourhood coffee shop with homemade snacks and cakes.', address: 'Jl. Cikini Raya No. 30', city: 'Jakarta', distanceKm: 1.9, latitude: -6.1965, longitude: 106.8389, openTime: '07:00', closeTime: '23:00', phone: '+62 21 555 0505', email: 'halo@kopisenja.id', rating: 4.5, reviewCount: 143, verification: 'approved', defaultPickupMinutes: 60, logoColor: 'chart-5', createdAt: daysAgo(140) },
+    { id: 'r-sehat', ownerId: 'u-r6', name: 'Warung Sehat', description: 'Affordable, wholesome Indonesian dishes and snacks.', address: 'Jl. Menteng Raya No. 5', city: 'Jakarta', distanceKm: 4.2, latitude: -6.1891, longitude: 106.8396, openTime: '08:00', closeTime: '20:00', phone: '+62 21 555 0606', email: 'warung@sehat.id', rating: 4.4, reviewCount: 77, verification: 'approved', defaultPickupMinutes: 120, logoColor: 'chart-2', createdAt: daysAgo(130) },
+    { id: 'r-new', ownerId: 'u-r7', name: 'Rice Corner', description: 'Rice bowls and noodle dishes for busy city workers.', address: 'Jl. Sudirman Kav. 52', city: 'Jakarta', distanceKm: 2.8, latitude: -6.2143, longitude: 106.8034, openTime: '10:00', closeTime: '21:00', phone: '+62 21 555 0707', email: 'owner@ricecorner.id', rating: 4.3, reviewCount: 41, verification: 'approved', defaultPickupMinutes: 90, logoColor: 'chart-1', createdAt: daysAgo(5) },
+    { id: 'r-pending', ownerId: 'u-r8', name: 'Sate Pak Kumis', description: 'Charcoal-grilled satay since 1998.', address: 'Jl. Sabang No. 17', city: 'Jakarta', distanceKm: 3.6, latitude: -6.1863, longitude: 106.8253, openTime: '16:00', closeTime: '23:00', phone: '+62 21 555 0808', email: 'sate@pakkumis.id', rating: 0, reviewCount: 0, verification: 'pending', defaultPickupMinutes: 60, logoColor: 'chart-5', createdAt: daysAgo(1) },
   ]
 
   const institutions: SocialInstitution[] = [
-    { id: 'i-harapan', ownerId: 'u-inst', name: 'Panti Asuhan Harapan', description: 'Orphanage caring for 48 children aged 4–17 in Tebet.', address: 'Jl. Tebet Barat No. 14', city: 'Jakarta', phone: '+62 21 830 1122', email: 'institution@foodcycle.id', verification: 'approved', mealsNeeded: 48, acceptingDonations: true, openTime: '07:00', closeTime: '20:00', preferredCategories: ['Rice', 'Bakery', 'Other'], maxDailyCapacity: 60, preferredPickupTime: '17:00–19:00', createdAt: daysAgo(150) },
-    { id: 'i-kasih', name: 'Rumah Kasih Lansia', description: 'Elderly care home providing daily meals for 30 residents.', address: 'Jl. Pancoran No. 3', city: 'Jakarta', phone: '+62 21 830 3344', email: 'kasih@lansia.id', verification: 'approved', mealsNeeded: 30, acceptingDonations: true, openTime: '06:00', closeTime: '19:00', preferredCategories: ['Rice', 'Noodles'], maxDailyCapacity: 35, preferredPickupTime: '11:00–13:00', createdAt: daysAgo(120) },
-    { id: 'i-pelita', name: 'Yayasan Pelita Anak', description: 'After-school learning centre serving dinner for kids.', address: 'Jl. Manggarai No. 22', city: 'Jakarta', phone: '+62 21 830 5566', email: 'pelita@anak.id', verification: 'approved', mealsNeeded: 25, acceptingDonations: true, openTime: '13:00', closeTime: '21:00', preferredCategories: ['Snacks', 'Bakery', 'Drinks'], maxDailyCapacity: 40, preferredPickupTime: '16:00–18:00', createdAt: daysAgo(90) },
-    { id: 'i-bersama', name: 'Dapur Umum Bersama', description: 'Community kitchen supporting families in need.', address: 'Jl. Kampung Melayu No. 9', city: 'Jakarta', phone: '+62 21 830 7788', email: 'dapur@bersama.id', verification: 'pending', mealsNeeded: 80, acceptingDonations: false, openTime: '08:00', closeTime: '18:00', preferredCategories: ['Rice'], maxDailyCapacity: 100, preferredPickupTime: '10:00–12:00', createdAt: daysAgo(2) },
+    { id: 'i-harapan', ownerId: 'u-inst', name: 'Panti Asuhan Harapan', description: 'Orphanage caring for 48 children aged 4–17 in Tebet.', address: 'Jl. Tebet Barat No. 14', city: 'Jakarta', phone: '+62 21 830 1122', email: 'institution@foodcycle.id', verification: 'approved', mealsNeeded: 48, donationUrgency: 'high', acceptingDonations: true, openTime: '07:00', closeTime: '20:00', preferredCategories: ['Rice', 'Bakery', 'Other'], maxDailyCapacity: 60, preferredPickupTime: '17:00–19:00', createdAt: daysAgo(150) },
+    { id: 'i-kasih', name: 'Rumah Kasih Lansia', description: 'Elderly care home providing daily meals for 30 residents.', address: 'Jl. Pancoran No. 3', city: 'Jakarta', phone: '+62 21 830 3344', email: 'kasih@lansia.id', verification: 'approved', mealsNeeded: 30, donationUrgency: 'medium', acceptingDonations: true, openTime: '06:00', closeTime: '19:00', preferredCategories: ['Rice', 'Noodles'], maxDailyCapacity: 35, preferredPickupTime: '11:00–13:00', createdAt: daysAgo(120) },
+    { id: 'i-pelita', name: 'Yayasan Pelita Anak', description: 'After-school learning centre serving dinner for kids.', address: 'Jl. Manggarai No. 22', city: 'Jakarta', phone: '+62 21 830 5566', email: 'pelita@anak.id', verification: 'approved', mealsNeeded: 25, donationUrgency: 'medium', acceptingDonations: true, openTime: '13:00', closeTime: '21:00', preferredCategories: ['Snacks', 'Bakery', 'Drinks'], maxDailyCapacity: 40, preferredPickupTime: '16:00–18:00', createdAt: daysAgo(90) },
+    { id: 'i-bersama', name: 'Dapur Umum Bersama', description: 'Community kitchen supporting families in need.', address: 'Jl. Kampung Melayu No. 9', city: 'Jakarta', phone: '+62 21 830 7788', email: 'dapur@bersama.id', verification: 'pending', mealsNeeded: 80, donationUrgency: 'high', acceptingDonations: false, openTime: '08:00', closeTime: '18:00', preferredCategories: ['Rice'], maxDailyCapacity: 100, preferredPickupTime: '10:00–12:00', createdAt: daysAgo(2) },
   ]
 
   type FoodSeed = {
@@ -127,8 +129,40 @@ export function createSeed(nowMs = Date.now()): Db {
     { id: 'f-nasi-uduk', restaurantId: 'r-new', name: 'Nasi Uduk Komplit', category: 'Rice', description: 'Coconut rice with fried chicken, egg, tempeh orek and sambal kacang.', image: '/foods/nasi-uduk.png', originalPrice: 27000, price: 13500, quantity: 6, window: [21, 3], ingredients: ['Coconut rice', 'Chicken', 'Egg', 'Tempeh', 'Peanut'], allergens: ['Peanut', 'Egg', 'Soy', 'Coconut'], donationAvailable: true, freshness: 93, packaging: 87, feedback: 86, rating: 4.4, ratingCount: 33, soldCount: 90, weightKg: 0.5 },
   ]
 
+  const extraVariants = [
+    { source: 0, id: 'f-chicken-rice-spicy', name: 'Spicy Chicken Rice Bowl', description: 'A chilli-forward teriyaki chicken bowl with jasmine rice and crunchy cucumber.' },
+    { source: 1, id: 'f-beef-ramen-classic', name: 'Classic Beef Ramen', description: 'Comforting beef ramen with soft egg, scallions and fragrant broth.' },
+    { source: 3, id: 'f-nasi-goreng-seafood', name: 'Nasi Goreng Seafood', description: 'Indonesian fried rice with prawns, egg and fresh vegetables.' },
+    { source: 4, id: 'f-rendang-mini', name: 'Mini Rendang Rice Box', description: 'A smaller serving of slow-cooked rendang with rice and greens.' },
+    { source: 5, id: 'f-croissant-chocolate', name: 'Chocolate Croissant Box', description: 'Buttery morning croissants filled with dark chocolate.' },
+    { source: 6, id: 'f-pandan-cheese', name: 'Pandan Cheese Bread', description: 'Soft pandan milk bread with a light cheese filling.' },
+    { source: 8, id: 'f-quinoa-chicken', name: 'Quinoa Chicken Salad', description: 'Quinoa, grilled chicken, avocado and lemon dressing.' },
+    { source: 9, id: 'f-fruit-smoothie', name: 'Tropical Fruit Smoothie', description: 'Banana and pineapple blended with spinach and chia.' },
+    { source: 11, id: 'f-gado-tempe', name: 'Gado-Gado Tempeh Bowl', description: 'Fresh vegetables, tofu and tempeh with peanut sauce.' },
+    { source: 14, id: 'f-kopi-oat', name: 'Iced Oat Coffee', description: 'Chilled espresso with oat drink and palm sugar.' },
+    { source: 0, id: 'f-chicken-rice-sambal', name: 'Chicken Rice Sambal Matah', description: 'Grilled chicken and jasmine rice topped with fresh Balinese shallot and lemongrass sambal.' },
+    { source: 1, id: 'f-beef-ramen-miso', name: 'Miso Beef Ramen', description: 'Beef ramen in a savoury miso broth with egg and fresh scallions.' },
+    { source: 2, id: 'f-dimsum-chicken', name: 'Chicken Siomay Box', description: 'Steamed chicken siomay with a mix of savoury bites, ready to share.' },
+    { source: 3, id: 'f-nasi-goreng-sambal', name: 'Nasi Goreng Sambal Hijau', description: 'Wok-fried rice with egg and a punchy green chilli sambal.' },
+    { source: 4, id: 'f-rendang-sambal', name: 'Rendang Sambal Rice Box', description: 'Slow-cooked beef rendang served with rice, greens and sambal.' },
+    { source: 5, id: 'f-croissant-almond', name: 'Almond Croissant Box', description: 'Flaky butter croissants finished with toasted almond and a light dusting of sugar.' },
+    { source: 7, id: 'f-banana-walnut', name: 'Banana Walnut Loaf', description: 'Moist banana bread with crunchy walnuts, sliced and ready to enjoy.' },
+    { source: 8, id: 'f-quinoa-chickpea', name: 'Quinoa Chickpea Bowl', description: 'Tri-colour quinoa with chickpeas, tomato and a bright lemon-tahini dressing.' },
+    { source: 10, id: 'f-smoothie-pineapple', name: 'Pineapple Green Smoothie', description: 'A refreshing blend of spinach, banana, pineapple and chia.' },
+    { source: 11, id: 'f-gado-tempe-spicy', name: 'Gado-Gado Tempeh Sambal', description: 'Fresh vegetables, tofu and tempeh with rich peanut sauce and sambal.' },
+    { source: 12, id: 'f-pisang-madu', name: 'Pisang Goreng Madu', description: 'Golden fried banana pieces with a sweet honey glaze.' },
+    { source: 13, id: 'f-risoles-vegetable', name: 'Risoles Sayur Set', description: 'Crispy Indonesian pastry rolls filled with creamy vegetables.' },
+    { source: 15, id: 'f-mie-ayam-pangsit', name: 'Mie Ayam Pangsit', description: 'Springy egg noodles with sweet soy chicken, greens and crispy wonton.' },
+    { source: 16, id: 'f-nasi-uduk-balado', name: 'Nasi Uduk Telur Balado', description: 'Fragrant coconut rice with egg, tempeh and spicy balado sambal.' },
+  ]
+  for (const variant of extraVariants) {
+    const source = foodSeeds[variant.source]
+    foodSeeds.push({ ...source, ...variant, quantity: Math.max(3, source.quantity), window: [1, 5] })
+  }
+
   const restaurantRating = new Map(restaurants.map((r) => [r.id, r.rating]))
 
+  const gradeAgeFractions = [0.08, 0.28, 0.48, 0.68, 0.88]
   const foods: Food[] = foodSeeds.map((s, i) => ({
     id: s.id,
     restaurantId: s.restaurantId,
@@ -155,6 +189,7 @@ export function createSeed(nowMs = Date.now()): Db {
     }),
     status: 'active',
     createdAt: iso(-3 - i),
+    preparedAt: iso(-getEffectiveReferenceHours(undefined, s.category) * gradeAgeFractions[i % gradeAgeFractions.length]),
   }))
 
   const foodById = new Map(foods.map((f) => [f.id, f]))

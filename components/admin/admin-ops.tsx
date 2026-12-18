@@ -65,7 +65,7 @@ export function AdminReportsView() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="GMV" value={formatRupiah(gmv)} />
         <StatCard label="Platform fees" value={formatRupiah(fee)} hint={`${db.systemSettings.platformFeePercent}% of GMV`} />
-        <StatCard label="Meals rescued" value={meals} />
+        <StatCard label="Pax rescued" value={meals} />
         <StatCard label="CO2e avoided" value={`${(wasteKg * 2.5).toFixed(1)} kg`} />
       </div>
       <Panel title="Performance by restaurant">
@@ -74,7 +74,7 @@ export function AdminReportsView() {
             <TableRow>
               <TableHead>Restaurant</TableHead>
               <TableHead className="text-right">Orders</TableHead>
-              <TableHead className="text-right">Meals</TableHead>
+              <TableHead className="text-right">Pax</TableHead>
               <TableHead className="text-right">Revenue</TableHead>
             </TableRow>
           </TableHeader>

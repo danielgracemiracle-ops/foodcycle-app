@@ -40,7 +40,7 @@ export function DonationCard({ donation, db }: { donation: Donation; db: Db }) {
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-pretty">{donation.foodSummary}</p>
         <p className="text-xs text-muted-foreground tabular-nums">
-          {donation.quantity} meals &middot; worth {formatRupiah(donation.value)}
+          {donation.quantity} pax &middot; worth {formatRupiah(donation.value)}
         </p>
         {donation.message && (
           <blockquote className="mt-2 rounded-xl bg-muted px-3 py-2 text-sm leading-relaxed italic text-muted-foreground">

@@ -23,6 +23,7 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   newFood: 'New food near me',
   reviews: 'Review reminders',
   email: 'Email notifications',
+  whatsapp: 'WhatsApp notifications',
   newOrders: 'New orders',
   lowStock: 'Low stock alerts',
   payouts: 'Payouts',
@@ -105,7 +106,7 @@ export function SettingsView() {
 
   if (!hydrated || !user) return <div className="h-96 animate-pulse rounded-3xl bg-muted" />
   const prefs = db.preferences.find((p) => p.userId === user.id)
-  const notifications = prefs?.notifications ?? {}
+  const notifications = { email: false, whatsapp: false, ...prefs?.notifications }
   const privacy = prefs?.privacy ?? { showProfile: true, shareImpact: true, twoFactor: false }
 
   const toggleCategory = (c: FoodCategory) => {
@@ -173,6 +174,7 @@ export function SettingsView() {
               key={key}
               id={`notif-${key}`}
               label={NOTIFICATION_LABELS[key] ?? key}
+              hint={key === 'whatsapp' ? 'Requires a valid phone number and connected WhatsApp Business API.' : key === 'email' ? 'Email alerts are opt-in.' : undefined}
               checked={value}
               onChange={(v) => save({ notifications: { ...notifications, [key]: v } })}
             />

@@ -5,7 +5,12 @@ const future = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
 
 const valid: FoodInput = {
   name: 'Roti Coklat',
-  category: 'Bakery' as FoodInput['category'],
+  category: 'Bread & Bakery' as FoodInput['category'],
+  foodCategories: ['Bread & Bakery'],
+  preparedAt: new Date(Date.now() - 30 * 60_000).toISOString(),
+  storageMethod: 'chilled',
+  storageTempC: 4,
+  safeHandlingConfirmed: true,
   description: 'Roti coklat sisa produksi pagi.',
   image: '/roti.jpg',
   originalPrice: 20000,
@@ -39,5 +44,21 @@ describe('Restaurant food listing validation (lib/food-input.ts)', () => {
   it('UT-F04: required fields are reported', () => {
     const errors = validateFoodInput({ ...valid, name: 'ab', image: '', ingredients: [], mainIngredients: [], quantity: -1 })
     expect(Object.keys(errors)).toEqual(expect.arrayContaining(['name', 'image', 'ingredients', 'mainIngredients', 'quantity']))
+  })
+
+  it('UT-F05: room-temperature holding is limited to two hours', () => {
+    const errors = validateFoodInput({
+      ...valid,
+      preparedAt: new Date(Date.now() - 3 * 60 * 60_000).toISOString(),
+      storageMethod: 'ambient',
+      storageTempC: 24,
+    })
+    expect(errors.storageTempC).toBeDefined()
+  })
+
+  it('UT-F06: storage method and handling confirmation are required', () => {
+    const errors = validateFoodInput({ ...valid, storageMethod: 'unknown' as FoodInput['storageMethod'], safeHandlingConfirmed: false })
+    expect(errors.storageTempC).toBeDefined()
+    expect(errors.safeHandlingConfirmed).toBeDefined()
   })
 })

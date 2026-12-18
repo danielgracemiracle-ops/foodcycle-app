@@ -85,10 +85,10 @@ export function matchesQuery(food: Food, restaurant: Restaurant | undefined, que
   return [food.name, food.category, restaurant?.name ?? '', ...food.ingredients].some((s) => s.toLowerCase().includes(q))
 }
 
-export function applyFilters(foods: Food[], restaurants: Map<string, Restaurant>, f: Filters, now = Date.now()) {
+export function applyFilters(foods: Food[], restaurants: Map<string, Restaurant>, f: Filters, now = Date.now(), distanceByRestaurant?: Map<string, number>) {
   return foods.filter((food) => {
     const r = restaurants.get(food.restaurantId)
-    if (f.categories.length && !f.categories.includes(food.category)) return false
+    if (f.categories.length && !f.categories.some((category) => (food.foodCategories?.length ? food.foodCategories : [food.category]).includes(category))) return false
     if (f.ingredients.length) {
       const tags = getMainIngredients(food)
       if (!f.ingredients.some((i) => tags.includes(i))) return false
@@ -98,14 +98,14 @@ export function applyFilters(foods: Food[], restaurants: Map<string, Restaurant>
     if (f.grades.length && !f.grades.includes(calculateGrade(food, now))) return false
     if (f.minQuality && food.quality.score < f.minQuality) return false
     if (f.minRating && food.rating < f.minRating) return false
-    if (f.maxDistance && (r?.distanceKm ?? 99) > f.maxDistance) return false
+    if (f.maxDistance && (distanceByRestaurant ? distanceByRestaurant.get(food.restaurantId) ?? Infinity : r?.distanceKm ?? 99) > f.maxDistance) return false
     if (f.donation && !food.donationAvailable) return false
     return matchesPickup(food, f.pickup, now)
   })
 }
 
-export function sortFoods(foods: Food[], restaurants: Map<string, Restaurant>, sort: SortValue, recommendedOrder: string[]) {
-  const dist = (f: Food) => restaurants.get(f.restaurantId)?.distanceKm ?? 99
+export function sortFoods(foods: Food[], restaurants: Map<string, Restaurant>, sort: SortValue, recommendedOrder: string[], distanceByRestaurant?: Map<string, number>) {
+  const dist = (f: Food) => distanceByRestaurant ? distanceByRestaurant.get(f.restaurantId) ?? Infinity : restaurants.get(f.restaurantId)?.distanceKm ?? 99
   const list = [...foods]
   switch (sort) {
     case 'price-asc':

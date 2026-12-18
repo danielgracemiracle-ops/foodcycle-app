@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import type { FoodGrade } from '@/types'
 import { ArrowRight, BarChart3, HandHeart, Leaf, Quote, Search, Star, Store, Users, Wallet } from 'lucide-react'
 import { ButtonLink } from '@/components/shared/button-link'
 import { Logo } from '@/components/shared/logo'
@@ -55,11 +56,14 @@ const FEATURES = [
   { icon: BarChart3, title: 'Track Your Impact', body: 'See the positive contribution created through FoodCycle.' },
 ]
 
-const GRADE_TONE = {
+const GRADE_TONE: Record<FoodGrade, string> = {
   A: 'bg-primary text-primary-foreground',
   B: 'bg-chart-2 text-primary-foreground',
-  C: 'bg-brand-orange text-brand-orange-foreground',
-} as const
+  C: 'bg-secondary text-secondary-foreground',
+  D: 'bg-brand-orange text-brand-orange-foreground',
+  E: 'bg-destructive text-destructive-foreground',
+  Expired: 'bg-destructive text-destructive-foreground',
+}
 
 export function WhyFoodCycle() {
   return (
@@ -105,7 +109,7 @@ export function WhyFoodCycle() {
 }
 
 const STATS = [
-  { value: '1,250+', label: 'Meals Saved' },
+  { value: '1,250+', label: 'Pax Saved' },
   { value: '350+', label: 'Donations' },
   { value: '312 kg', label: 'Food Waste Prevented' },
   { value: '87', label: 'Participating Restaurants' },

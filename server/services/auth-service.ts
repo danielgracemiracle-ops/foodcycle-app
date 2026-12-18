@@ -12,6 +12,11 @@ import { notifyAdmins, requireUser, ServiceError, uid } from './utils'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+export type RegistrationResult = {
+  user: User
+  emailVerificationRequired: boolean
+}
+
 function startSession(user: User, device: string) {
   const db = getDb()
   db.session = { userId: user.id, createdAt: new Date().toISOString(), device }
@@ -29,8 +34,17 @@ export async function login(email: string, password: string): Promise<User> {
   if (user.status === 'suspended') throw new ServiceError('This account has been suspended. Please contact support.')
   try {
     await signIn(normalized, password)
-  } catch {
-    const demo = DEMO_ACCOUNTS.find((a) => a.email === normalized && a.password === password)
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'body' in error &&
+      typeof error.body === 'object' && error.body !== null && 'code' in error.body
+        ? error.body.code
+        : undefined
+    if (code === 'EMAIL_NOT_VERIFIED') {
+      throw new ServiceError('Please verify your email. We sent a fresh link to your inbox.')
+    }
+    if (process.env.NODE_ENV === 'production') throw new ServiceError('Incorrect email or password.')
+    const demo = DEMO_ACCOUNTS.find((account) => account.email === normalized && account.password === password)
     if (!demo) throw new ServiceError('Incorrect email or password.')
     try {
       await auth.api.signUpEmail({ body: { email: normalized, password, name: user.name }, headers: await headers() })
@@ -42,7 +56,7 @@ export async function login(email: string, password: string): Promise<User> {
   return user
 }
 
-export async function register(input: RegisterInput): Promise<User> {
+export async function register(input: RegisterInput): Promise<RegistrationResult> {
   await limit(RULES.register)
   const email = input.email.trim().toLowerCase()
   if (!EMAIL_RE.test(email)) throw new ServiceError('Please enter a valid email address.')
@@ -61,7 +75,15 @@ export async function register(input: RegisterInput): Promise<User> {
     throw new ServiceError('An account with this email already exists.')
 
   try {
-    await auth.api.signUpEmail({ body: { email, password: input.password, name: input.name.trim() }, headers: await headers() })
+    await auth.api.signUpEmail({
+      body: {
+        email,
+        password: input.password,
+        name: input.name.trim(),
+        callbackURL: '/login?verified=1',
+      },
+      headers: await headers(),
+    })
   } catch {
     throw new ServiceError('We could not create this account. Try a different email or sign in.')
   }
@@ -119,6 +141,7 @@ export async function register(input: RegisterInput): Promise<User> {
         email,
         verification: draft.systemSettings.autoApproveInstitutions ? 'approved' : 'pending',
         mealsNeeded: 20,
+        donationUrgency: 'medium',
         acceptingDonations: true,
         openTime: '08:00',
         closeTime: '18:00',
@@ -148,7 +171,10 @@ export async function register(input: RegisterInput): Promise<User> {
     draft.carts[userId] = []
   })
   startSession(user, (await headers()).get('user-agent') ?? 'Unknown device')
-  return user
+  return {
+    user,
+    emailVerificationRequired: process.env.NODE_ENV === 'production',
+  }
 }
 
 export async function logout() {
@@ -157,13 +183,26 @@ export async function logout() {
 
 export async function requestPasswordReset(email: string) {
   await limit(RULES.password)
-  if (!EMAIL_RE.test(email.trim())) throw new ServiceError('Please enter a valid email address.')
-  // Always succeed to avoid leaking which emails are registered.
-  return { email: email.trim().toLowerCase() }
+  const normalized = email.trim().toLowerCase()
+  if (!EMAIL_RE.test(normalized)) throw new ServiceError('Please enter a valid email address.')
+  try {
+    await auth.api.requestPasswordReset({
+      body: { email: normalized, redirectTo: '/reset-password' },
+    })
+  } catch {
+    throw new ServiceError('We could not send the reset email. Please try again later.')
+  }
+  return { email: normalized }
 }
 
-export async function resetPassword(_email: string, _newPassword: string) {
-  throw new ServiceError('Password reset by email is not available yet. Please contact support to recover your account.')
+export async function resetPassword(token: string, newPassword: string) {
+  if (!token || token.length > 256) throw new ServiceError('This reset link is invalid or has expired. Request a new one.')
+  if (newPassword.length < 8 || newPassword.length > 128) throw new ServiceError('Use a password between 8 and 128 characters.')
+  try {
+    await auth.api.resetPassword({ body: { token, newPassword } })
+  } catch {
+    throw new ServiceError('This reset link is invalid or has expired. Request a new one.')
+  }
 }
 
 export async function changePassword(current: string, next: string) {

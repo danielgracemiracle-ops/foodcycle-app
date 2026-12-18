@@ -1,8 +1,9 @@
 'use client'
 
-import { SearchX, Search, SlidersHorizontal, X } from 'lucide-react'
+import { AlertTriangle, Building2, SearchX, Search, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
-import type { FoodCategory } from '@/types'
+import type { DonationUrgency, FoodCategory } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { getRecommendations } from '@/lib/recommendation'
 import { marketplaceFoods } from '@/lib/selectors'
@@ -22,6 +23,18 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { FilterPanel } from './filter-panel'
+import { distanceKm, type Coordinates } from '@/lib/geo'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+
+const NearbyMap = dynamic(() => import('./nearby-map'), {
+  ssr: false,
+  loading: () => <div className="h-96 animate-pulse rounded-2xl bg-muted" />,
+})
+
+const URGENCY_ORDER: Record<DonationUrgency, number> = { high: 0, medium: 1, low: 2 }
+type NeedFilter = 'all' | DonationUrgency
 
 export interface ExploreInitial {
   q?: string
@@ -37,6 +50,10 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
   const [query, setQuery] = useState(initial.q ?? '')
   const [focused, setFocused] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [showMap, setShowMap] = useState(false)
+  const [needFilter, setNeedFilter] = useState<NeedFilter>('all')
+  const [userLocation, setUserLocation] = useState<Coordinates>()
+  const [locationMessage, setLocationMessage] = useState('')
   const [sort, setSort] = useState<SortValue>(
     SORT_OPTIONS.some((o) => o.value === initial.sort) ? (initial.sort as SortValue) : 'recommended',
   )
@@ -48,6 +65,41 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
   const restaurants = useMemo(() => new Map(db.restaurants.map((r) => [r.id, r])), [db.restaurants])
   const foods = useMemo(() => marketplaceFoods(db), [db])
+  const institutionsWithNeeds = useMemo(
+    () => db.institutions
+      .filter((institution) => institution.verification === 'approved' && institution.acceptingDonations)
+      .sort((a, b) => {
+        return URGENCY_ORDER[a.donationUrgency] - URGENCY_ORDER[b.donationUrgency] || b.mealsNeeded - a.mealsNeeded
+      }),
+    [db.institutions],
+  )
+  const visibleInstitutions = useMemo(
+    () => needFilter === 'all'
+      ? institutionsWithNeeds
+      : institutionsWithNeeds.filter((institution) => institution.donationUrgency === needFilter),
+    [institutionsWithNeeds, needFilter],
+  )
+  const institutionCounts = useMemo(
+    () => ({
+      all: institutionsWithNeeds.length,
+      high: institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'high').length,
+      medium: institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'medium').length,
+      low: institutionsWithNeeds.filter((institution) => institution.donationUrgency === 'low').length,
+    }),
+    [institutionsWithNeeds],
+  )
+  const urgentInstitutionCount = institutionCounts.high
+  const locatedRestaurantCount = useMemo(
+    () => db.restaurants.filter((restaurant) => restaurant.verification === 'approved' && Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude)).length,
+    [db.restaurants],
+  )
+  const distanceByRestaurant = useMemo(() => {
+    if (!userLocation) return undefined
+    const located = db.restaurants
+      .filter((restaurant) => Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude))
+      .map((restaurant) => [restaurant.id, distanceKm(userLocation, { latitude: restaurant.latitude!, longitude: restaurant.longitude! })] as const)
+    return located.length ? new Map(located) : undefined
+  }, [db.restaurants, userLocation])
 
   const recommendedOrder = useMemo(() => {
     if (!user) return []
@@ -64,8 +116,8 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
   const results = useMemo(() => {
     const searched = foods.filter((f) => matchesQuery(f, restaurants.get(f.restaurantId), query))
-    return sortFoods(applyFilters(searched, restaurants, filters), restaurants, sort, recommendedOrder)
-  }, [foods, restaurants, query, filters, sort, recommendedOrder])
+    return sortFoods(applyFilters(searched, restaurants, filters, Date.now(), distanceByRestaurant), restaurants, sort, recommendedOrder, distanceByRestaurant)
+  }, [foods, restaurants, query, filters, sort, recommendedOrder, distanceByRestaurant])
 
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -81,6 +133,25 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
   }, [foods, restaurants, query])
 
   const filterCount = activeFilterCount(filters)
+  const requestLocation = () => {
+    if (!navigator.geolocation) return setLocationMessage('Location is not available in this browser.')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setUserLocation({ latitude: coords.latitude, longitude: coords.longitude })
+        if (locatedRestaurantCount === 0) {
+          setLocationMessage('Your location is ready, but no restaurants have shared map coordinates yet. Nearby filtering will work as restaurants add their locations.')
+          return
+        }
+        const preferredDistance = user && db.preferences.find((preference) => preference.userId === user.id)?.maxDistance
+        const radius = preferredDistance && preferredDistance > 0 ? preferredDistance : 5
+        setFilters((current) => ({ ...current, maxDistance: radius }))
+        setSort('distance')
+        setLocationMessage(`Showing food from pinned restaurants within ${radius} km of your location.`)
+      },
+      () => setLocationMessage('Location permission was denied or unavailable. You can still browse the map pins.'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  }
   const apply = (f: Filters) => {
     setFilters(f)
     setSheetOpen(false)
@@ -89,6 +160,80 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Explore surplus food" description="Search by food, restaurant or category. Everything here is ready for pickup soon." />
+
+      <Card className="border-destructive/20 bg-destructive/5">
+        <CardHeader className="gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
+              <CardTitle>Urgensi Donasi</CardTitle>
+              <Badge variant="destructive">{urgentInstitutionCount} tempat urgent</Badge>
+            </div>
+            <CardDescription>Panti terverifikasi yang menerima donasi, diurutkan dari kebutuhan tinggi hingga rendah.</CardDescription>
+          </div>
+          <Button
+            variant="outline"
+            className="shrink-0"
+            aria-pressed={filters.donation}
+            onClick={() => setFilters((current) => ({ ...current, donation: !current.donation }))}
+          >
+            {filters.donation ? 'Tampilkan semua makanan' : 'Lihat makanan untuk donasi'}
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <fieldset className="mb-4 flex flex-col gap-2">
+            <legend className="text-sm font-medium">Filter tingkat kebutuhan</legend>
+            <ToggleGroup
+              value={[needFilter]}
+              onValueChange={(value) => setNeedFilter((value[0] as NeedFilter) ?? 'all')}
+              aria-label="Filter tingkat kebutuhan"
+              variant="outline"
+              size="default"
+              className="flex flex-wrap"
+            >
+              {[
+                { value: 'all', label: 'Semua', count: institutionCounts.all },
+                { value: 'high', label: 'Tinggi', count: institutionCounts.high },
+                { value: 'medium', label: 'Sedang', count: institutionCounts.medium },
+                { value: 'low', label: 'Rendah', count: institutionCounts.low },
+              ].map((option) => (
+                <ToggleGroupItem key={option.value} value={option.value} aria-label={`${option.label}: ${option.count} panti`}>
+                  {option.label} ({option.count})
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              Menampilkan {visibleInstitutions.length} dari {institutionsWithNeeds.length} panti.
+            </p>
+          </fieldset>
+          {visibleInstitutions.length > 0 ? (
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleInstitutions.map((institution) => (
+                <li key={institution.id}>
+                  <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold leading-snug">{institution.name}</h3>
+                      <Badge variant={institution.donationUrgency === 'high' ? 'destructive' : institution.donationUrgency === 'medium' ? 'secondary' : 'outline'}>
+                        {institution.donationUrgency === 'high' ? 'Kebutuhan tinggi' : institution.donationUrgency === 'medium' ? 'Kebutuhan sedang' : 'Kebutuhan rendah'}
+                      </Badge>
+                    </div>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <MapPin className="size-4 shrink-0" aria-hidden="true" />
+                      {institution.city}
+                    </p>
+                    <p className="flex items-center gap-1.5 text-sm font-medium">
+                      <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      Membutuhkan {institution.mealsNeeded.toLocaleString('id-ID')} porsi makanan
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Tidak ada panti dengan tingkat kebutuhan ini.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <div className="relative flex-1">
@@ -140,7 +285,13 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" className="h-11" onClick={requestLocation}>
+            <LocateFixed data-icon="inline-start" />{userLocation ? 'Update my location' : 'Use my location'}
+          </Button>
+          <Button variant={showMap ? 'default' : 'outline'} className="h-11" aria-pressed={showMap} onClick={() => setShowMap((value) => !value)}>
+            <MapPin data-icon="inline-start" />{showMap ? 'Hide map' : 'Map view'}
+          </Button>
           <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
             <SheetTrigger render={<Button variant="outline" className="h-11 lg:hidden" />}>
               <SlidersHorizontal data-icon="inline-start" />
@@ -175,6 +326,9 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
         </div>
       </div>
 
+      {locationMessage && <p role="status" className="text-sm text-muted-foreground">{locationMessage}</p>}
+      {showMap && <NearbyMap foods={results} restaurants={db.restaurants} center={userLocation} />}
+
       <div className="flex gap-8">
         <aside className="hidden w-72 shrink-0 lg:block" aria-label="Filters">
           <div className="sticky top-24 flex flex-col gap-4 rounded-2xl border bg-card p-5">
@@ -189,6 +343,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
         <section className="flex min-w-0 flex-1 flex-col gap-4" aria-live="polite">
           <p className="text-sm text-muted-foreground">
             {hydrated ? `${results.length} ${results.length === 1 ? 'result' : 'results'}` : 'Loading…'}
+            {userLocation && distanceByRestaurant && filters.maxDistance > 0 && ` within ${filters.maxDistance} km`}
             {query.trim() && hydrated && <> for &ldquo;{query.trim()}&rdquo;</>}
           </p>
           {!hydrated ? (
@@ -214,7 +369,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
             />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-              {results.map((food) => <FoodCard key={food.id} food={food} />)}
+              {results.map((food) => <FoodCard key={food.id} food={food} distanceKm={userLocation ? distanceByRestaurant?.get(food.restaurantId) ?? null : undefined} />)}
             </div>
           )}
         </section>

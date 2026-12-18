@@ -1,6 +1,7 @@
 import 'server-only'
 import { betterAuth } from 'better-auth'
 import { nextCookies } from 'better-auth/next-js'
+import { Resend } from 'resend'
 import { pool } from '@/lib/db'
 
 const toOrigin = (value?: string) => {
@@ -40,6 +41,40 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    requireEmailVerification: process.env.NODE_ENV === 'production',
+    sendResetPassword: async ({ user, url }) => {
+      const domain = process.env.RESEND_EMAIL_DOMAIN
+      if (!process.env.RESEND_API_KEY || !domain) {
+        throw new Error('Password reset email is not configured.')
+      }
+      const resend = new Resend(process.env.RESEND_API_KEY)
+      const { error } = await resend.emails.send({
+        from: `FoodCycle <no-reply@${domain}>`,
+        to: [user.email],
+        subject: 'Reset your FoodCycle password',
+        text: `Use this link to reset your FoodCycle password. The link expires in one hour.\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
+      })
+      if (error) throw new Error('Password reset email could not be sent.')
+    },
+  },
+  emailVerification: {
+    expiresIn: 60 * 60,
+    sendOnSignUp: process.env.NODE_ENV === 'production',
+    sendOnSignIn: process.env.NODE_ENV === 'production',
+    sendVerificationEmail: async ({ user, url }) => {
+      const domain = process.env.RESEND_EMAIL_DOMAIN
+      if (!process.env.RESEND_API_KEY || !domain) {
+        throw new Error('Email verification is not configured.')
+      }
+      const resend = new Resend(process.env.RESEND_API_KEY)
+      const { error } = await resend.emails.send({
+        from: `FoodCycle <no-reply@${domain}>`,
+        to: [user.email],
+        subject: 'Verify your FoodCycle email address',
+        text: `Confirm that this email belongs to you by opening the link below. The link expires in one hour.\n\n${url}\n\nIf you did not create a FoodCycle account, you can ignore this email.`,
+      })
+      if (error) throw new Error('Email verification could not be sent.')
+    },
   },
   ...(isDev
     ? {

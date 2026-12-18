@@ -6,7 +6,10 @@ import { cn } from '@/lib/utils'
 const GRADE_STYLE: Record<FoodGrade, string> = {
   A: 'bg-primary text-primary-foreground',
   B: 'bg-accent text-accent-foreground ring-1 ring-primary/25',
-  C: 'bg-warning text-foreground',
+  C: 'bg-secondary text-secondary-foreground',
+  D: 'bg-warning text-foreground',
+  E: 'bg-destructive text-destructive-foreground',
+  Expired: 'bg-destructive text-destructive-foreground',
 }
 
 export function GradeBadge({
@@ -50,7 +53,12 @@ export function GradeBadge({
     >
       <span className="font-heading text-sm leading-none font-bold">{grade}</span>
       <span className="sr-only">Grade {grade}, </span>
-      <span className={cn(compact && 'sr-only sm:not-sr-only')}>{info.label}</span>
+      {compact ? (
+        <>
+          <span className="sm:hidden">{info.shortLabel}</span>
+          <span className="hidden sm:inline">{info.label}</span>
+        </>
+      ) : info.label}
     </span>
   )
 }

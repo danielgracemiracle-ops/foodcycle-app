@@ -18,7 +18,10 @@ export function Hero() {
             <Leaf className="size-3.5" aria-hidden="true" />
             Surplus food marketplace for Jakarta
           </span>
-          <h1 className="font-heading text-4xl font-bold leading-[1.05] tracking-tight text-balance sm:text-5xl md:text-6xl">
+          <h1
+            aria-label="Save Food. Save Money. Share Goodness."
+            className="font-heading text-4xl font-bold leading-[1.05] tracking-tight text-balance sm:text-5xl md:text-6xl"
+          >
             Save Food. Save Money.{' '}
             <span className="relative whitespace-nowrap text-brand-orange">
               Share Goodness.
@@ -104,7 +107,7 @@ export function Hero() {
               <HandHeart className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-sm font-semibold leading-tight">12 meals donated</p>
+              <p className="text-sm font-semibold leading-tight">12 pax donated</p>
               <p className="text-xs text-muted-foreground">to Panti Asuhan Harapan today</p>
             </div>
           </div>

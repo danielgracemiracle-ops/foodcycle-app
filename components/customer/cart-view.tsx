@@ -87,7 +87,7 @@ export function CartView() {
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-1 rounded-xl border p-1" role="group" aria-label={`Quantity for ${food.name}`}>
+                    <div className="flex items-center gap-1 rounded-xl border p-1" role="group" aria-label={`Pax for ${food.name}`}>
                       <Button size="icon-sm" variant="ghost" aria-label="Decrease quantity" disabled={item.quantity <= 1} onClick={() => attempt(() => updateCartQuantity(food.id, item.quantity - 1))}>
                         <Minus />
                       </Button>

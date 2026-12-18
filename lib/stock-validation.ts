@@ -9,7 +9,7 @@ export function asId(value: unknown, field: string): string {
 
 export function asQuantity(value: unknown, min = 0, max = 1000): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max)
-    throw new StockError(`Quantity must be a whole number between ${min} and ${max}.`)
+    throw new StockError(`Pax count must be a whole number between ${min} and ${max}.`)
   return value
 }
 

@@ -2,7 +2,7 @@ import 'server-only'
 import type { Db, Donation, Order, OrderItem } from '@/types'
 import { calculateGrade } from '@/lib/quality'
 import { isPurchasable } from '@/lib/recommendation'
-import { formatRupiah } from '@/lib/format'
+import { formatDateTime, formatRupiah, formatTime } from '@/lib/format'
 import { deliveryFeeFor, donationDeliveryFees } from '@/lib/courier-pay'
 import { commit, getDb, nextNumber, txQuery } from './services/mock-db'
 import { confirmCheckout } from './services/stock-api'
@@ -20,7 +20,7 @@ export function validateCart(db: Db, userId: string, stockHeld = false) {
     const food = db.foods.find((f) => f.id === item.foodId)
     if (!food || !(stockHeld ? food.status === 'active' && new Date(food.pickupEnd).getTime() > Date.now() : isPurchasable(food)))
       throw new ServiceError(`${food?.name ?? 'An item'} is no longer available. Please remove it.`)
-    if (!stockHeld && item.quantity > food.quantity) throw new ServiceError(`Only ${food.quantity} portion(s) of ${food.name} left.`)
+    if (!stockHeld && item.quantity > food.quantity) throw new ServiceError(`Only ${food.quantity} pax of ${food.name} left.`)
   }
   return cart
 }
@@ -191,6 +191,8 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
           foodSummary: items.map((i) => i.name).join(', '),
           quantity: items.reduce((s, i) => s + i.quantity, 0),
           value: orderTotal,
+          urgencyAtDonation: d.institutions.find((institution) => institution.id === draft.institutionId)?.donationUrgency ?? 'medium',
+          needAtDonation: d.institutions.find((institution) => institution.id === draft.institutionId)?.mealsNeeded ?? 20,
           message: draft.message?.trim() || undefined,
           status: 'Purchased',
           history: [{ status: 'Purchased', at: now }],
@@ -199,15 +201,15 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
         order.donationId = donation.id
         d.donations.unshift(donation)
         const inst = d.institutions.find((i) => i.id === draft.institutionId)
-        notify(d, inst?.ownerId, 'donation', 'New donation available', `${donation.quantity}x ${donation.foodSummary} from ${restaurant?.name}. Please accept or decline.`, '/institution/donations')
+        notify(d, inst?.ownerId, 'donation', 'New donation available', `${donation.quantity} pax · ${donation.foodSummary} from ${restaurant?.name}. Please accept or decline.`, '/institution/donations')
       }
 
       d.orders.unshift(order)
       orderIds.push(orderId)
-      notify(d, restaurant?.ownerId, 'order', 'New order received', `${orderId} — ${items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}.`, '/restaurant/orders')
+      notify(d, restaurant?.ownerId, 'order', 'New order received', `${orderId} — ${items.map((i) => `${i.quantity} pax ${i.name}`).join(', ')}.`, '/restaurant/orders')
       for (const food of foods)
         if (food.quantity > 0 && food.quantity <= 2)
-          notify(d, restaurant?.ownerId, 'stock', 'Stock running low', `${food.name} has only ${food.quantity} portion(s) left.`, '/restaurant/listings')
+          notify(d, restaurant?.ownerId, 'stock', 'Stock running low', `${food.name} has only ${food.quantity} pax left.`, '/restaurant/listings')
     }
 
     d.payments.unshift({
@@ -223,7 +225,41 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
     })
     d.carts[userId] = []
     d.checkoutDrafts[userId] = undefined
-    notify(d, userId, 'order', 'Payment successful', `${formatRupiah(row.amount)} paid via ${row.method_label}. ${orderIds.length > 1 ? `${orderIds.length} orders` : orderIds[0]} confirmed.`, `/orders/${orderIds[0]}`)
+    const confirmedOrders = orderIds.flatMap((orderId) => {
+      const order = d.orders.find((item) => item.id === orderId)
+      return order ? [order] : []
+    })
+    const emailContent = {
+      subject: orderIds.length === 1 ? `Payment received — ${orderIds[0]}` : `Payment received — ${orderIds.length} orders`,
+      heading: orderIds.length === 1 ? 'Payment received — your order is confirmed' : 'Payment received — your orders are confirmed',
+      details: [
+        { label: 'Total paid', value: formatRupiah(row.amount) },
+        { label: 'Payment method', value: row.method_label },
+        ...confirmedOrders.flatMap((order) => {
+          const restaurant = d.restaurants.find((item) => item.id === order.restaurantId)
+          const fulfillment = order.type === 'donation' ? 'Donation delivery' : order.deliveryAddress ? 'Courier delivery' : 'Restaurant pickup'
+          return [
+            { label: 'Order', value: order.id },
+            { label: 'Restaurant', value: restaurant?.name ?? 'FoodCycle partner' },
+            { label: 'Items', value: order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ') },
+            { label: 'Fulfillment', value: fulfillment },
+            ...(fulfillment === 'Restaurant pickup' && restaurant
+              ? [{ label: 'Pickup address', value: `${restaurant.address}, ${restaurant.city}` }]
+              : []),
+            { label: 'Pickup window', value: `${formatDateTime(order.pickupStart)}–${formatTime(order.pickupEnd)}` },
+          ]
+        }),
+      ],
+      links: confirmedOrders.map((order) => ({ label: `View order ${order.id}`, href: `/orders/${encodeURIComponent(order.id)}` })),
+      maps: confirmedOrders.flatMap((order) => {
+        const restaurant = d.restaurants.find((item) => item.id === order.restaurantId)
+        const isRestaurantPickup = order.type !== 'donation' && !order.deliveryAddress
+        return isRestaurantPickup && restaurant
+          ? [{ label: `Open ${restaurant.name} in Google Maps`, query: `${restaurant.address}, ${restaurant.city}` }]
+          : []
+      }),
+    }
+    notify(d, userId, 'order', 'Payment successful', `${formatRupiah(row.amount)} paid via ${row.method_label}. ${orderIds.length} ${orderIds.length === 1 ? 'order' : 'orders'} confirmed.`, `/orders/${orderIds[0]}`, emailContent)
   })
 
   await txQuery("UPDATE duitku_payments SET status = 'paid', order_ids = $2, reference = $3, paid_at = now() WHERE merchant_order_id = $1", [
@@ -235,7 +271,22 @@ export async function fulfillPayment(merchantOrderId: string, verified: { amount
 }
 
 export async function markPaymentFailed(merchantOrderId: string) {
-  await txQuery("UPDATE duitku_payments SET status = 'failed' WHERE merchant_order_id = $1 AND status = 'pending'", [merchantOrderId])
+  const [payment] = await txQuery<{ user_id: string; amount: number; method_label: string }>(
+    "UPDATE duitku_payments SET status = 'failed' WHERE merchant_order_id = $1 AND status = 'pending' RETURNING user_id, amount, method_label",
+    [merchantOrderId],
+  )
+  if (!payment) return
+
+  commit((d) => {
+    notify(
+      d,
+      payment.user_id,
+      'order',
+      'Payment failed',
+      `Your payment of ${formatRupiah(Number(payment.amount))} via ${payment.method_label} was not completed. You can try again from your cart.`,
+      '/cart',
+    )
+  })
 }
 
 /** Queues a manual refund for a paid order (Duitku has no refund API). */

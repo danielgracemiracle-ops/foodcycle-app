@@ -34,8 +34,8 @@ export async function addToCart(foodId: string, quantity = 1, donate = false) {
   if (!isPurchasable(food)) throw new ServiceError('This food is sold out or past its pickup deadline.')
   const existing = getDb().carts[user.id]?.find((c) => c.foodId === foodId)
   const nextQty = (existing?.quantity ?? 0) + quantity
-  if (nextQty > food.quantity) throw new ServiceError(`Only ${food.quantity} portion(s) left.`)
-  if (nextQty > MAX_QTY_PER_ITEM) throw new ServiceError(`You can order up to ${MAX_QTY_PER_ITEM} portions per item.`)
+  if (nextQty > food.quantity) throw new ServiceError(`Only ${food.quantity} pax left.`)
+  if (nextQty > MAX_QTY_PER_ITEM) throw new ServiceError(`You can order up to ${MAX_QTY_PER_ITEM} pax per food listing.`)
   dropCheckoutHold(user.id)
   commit((db) => {
     const cart = (db.carts[user.id] ??= [])
@@ -49,9 +49,9 @@ export async function updateCartQuantity(foodId: string, quantity: number) {
   const user = requireUser('customer')
   const food = getDb().foods.find((f) => f.id === foodId)
   if (!food) throw new ServiceError('This food is no longer available.')
-  if (quantity < 1) throw new ServiceError('Quantity must be at least 1.')
-  if (quantity > food.quantity) throw new ServiceError(`Only ${food.quantity} portion(s) left.`)
-  if (quantity > MAX_QTY_PER_ITEM) throw new ServiceError(`Maximum ${MAX_QTY_PER_ITEM} portions per item.`)
+  if (quantity < 1) throw new ServiceError('Select at least 1 pax.')
+  if (quantity > food.quantity) throw new ServiceError(`Only ${food.quantity} pax left.`)
+  if (quantity > MAX_QTY_PER_ITEM) throw new ServiceError(`Maximum ${MAX_QTY_PER_ITEM} pax per food listing.`)
   dropCheckoutHold(user.id)
   commit((db) => {
     const item = db.carts[user.id]?.find((c) => c.foodId === foodId)
@@ -82,6 +82,7 @@ export async function removeFromCart(foodId: string) {
 export async function saveCheckoutDraft(draft: CheckoutDraft) {
   await delay(400)
   const user = requireUser('customer')
+  await limit(RULES.checkout, user.id)
   const db = getDb()
   const previousKey = db.checkoutDrafts[user.id]?.holdKey
   if (previousKey) await releaseCheckout(previousKey, user.id).catch(() => {})
@@ -155,6 +156,7 @@ async function appOrigin() {
 /** Creates a Duitku invoice for the held cart and returns the hosted payment page URL. */
 export async function startPayment(paymentCode: string): Promise<{ paymentUrl: string; merchantOrderId: string }> {
   const user = requireUser('customer')
+  await limit(RULES.checkout, user.id)
   if (typeof paymentCode !== 'string' || !/^[A-Z0-9]{2,4}$/.test(paymentCode)) throw new ServiceError('Please choose a payment method.')
   const { db, draft, cart, total, minutesLeft } = activeCheckout(user.id)
 
@@ -235,7 +237,7 @@ export async function confirmPayment(merchantOrderId: string): Promise<{ status:
   return fulfillPayment(merchantOrderId, check)
 }
 
-const isDuitkuSandbox = () => process.env.DUITKU_ENV !== 'production'
+const isDuitkuSandbox = () => process.env.NODE_ENV !== 'production' && process.env.DUITKU_ENV === 'sandbox'
 
 export async function isSandboxPayment() {
   return isDuitkuSandbox()
@@ -243,7 +245,7 @@ export async function isSandboxPayment() {
 
 /**
  * Sandbox-only shortcut: marks the customer's own pending payment as paid without visiting
- * Duitku. Disabled when DUITKU_ENV=production, so it can never skip a real payment.
+ * Duitku. Available only outside production with DUITKU_ENV explicitly set to sandbox.
  */
 export async function simulateSandboxPayment(merchantOrderId: string): Promise<{ status: 'paid' | 'pending' | 'failed' | 'unfulfilled'; orderIds: string[] }> {
   if (!isDuitkuSandbox()) throw new ServiceError('Simulated payments are only available in sandbox mode.')
@@ -328,7 +330,7 @@ function advance(d: Db, order: Order) {
       pushOrderStatus(order, 'Picked Up')
       if (donation) {
         pushDonationStatus(donation, 'Picked Up')
-        notify(d, inst?.ownerId, 'donation', 'Donation on the way', `${donation.quantity}x ${donation.foodSummary} has been picked up for delivery.`, '/institution/donations')
+        notify(d, inst?.ownerId, 'donation', 'Donation on the way', `${donation.quantity} pax · ${donation.foodSummary} has been picked up for delivery.`, '/institution/donations')
       }
       notify(d, order.customerId, 'order', donation ? 'Donation picked up' : 'Order picked up', `${order.id} has been picked up.`, `/orders/${order.id}`)
       break
@@ -336,7 +338,7 @@ function advance(d: Db, order: Order) {
       if (donation) {
         if (donation.status !== 'Picked Up') throw new ServiceError('This donation has already been delivered.')
         pushDonationStatus(donation, 'Delivered')
-        notify(d, inst?.ownerId, 'donation', 'Donation delivered', `${donation.quantity}x ${donation.foodSummary} has arrived. Please confirm receipt.`, '/institution/donations')
+        notify(d, inst?.ownerId, 'donation', 'Donation delivered', `${donation.quantity} pax · ${donation.foodSummary} has arrived. Please confirm receipt.`, '/institution/donations')
         notify(d, order.customerId, 'donation', 'Your donation was delivered', `${inst?.name} has received the delivery.`, '/donations')
       } else {
         pushOrderStatus(order, 'Completed')

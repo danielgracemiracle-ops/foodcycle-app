@@ -4,6 +4,26 @@ import { delay, requireUser, ServiceError } from './utils'
 
 const PHONE_RE = /^[+\d][\d\s-]{6,}$/
 
+const RESTAURANT_EDITABLE_FIELDS = [
+  'name', 'description', 'address', 'city', 'latitude', 'longitude',
+  'openTime', 'closeTime', 'phone', 'email', 'defaultPickupMinutes', 'logoColor',
+] as const
+
+const INSTITUTION_EDITABLE_FIELDS = [
+  'name', 'description', 'address', 'city', 'phone', 'email', 'mealsNeeded',
+  'acceptingDonations', 'donationUrgency', 'openTime', 'closeTime', 'preferredCategories',
+  'maxDailyCapacity', 'preferredPickupTime',
+] as const
+
+function assertAllowedPatchFields(patch: unknown, allowedFields: readonly string[]): void {
+  if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) {
+    throw new ServiceError('Invalid profile update.')
+  }
+  if (Object.keys(patch).some((field) => !allowedFields.includes(field))) {
+    throw new ServiceError('This profile field cannot be changed.')
+  }
+}
+
 export async function updateProfile(input: Pick<User, 'name' | 'phone' | 'location' | 'avatarUrl'>) {
   await delay(500)
   const user = requireUser()
@@ -40,11 +60,15 @@ export async function updatePreferences(patch: Partial<Omit<UserPreferences, 'us
   })
 }
 
-export async function updateRestaurant(patch: Partial<Omit<Restaurant, 'id' | 'ownerId' | 'verification' | 'rating' | 'reviewCount'>>) {
+export async function updateRestaurant(patch: Partial<Omit<Restaurant, 'id' | 'ownerId' | 'verification' | 'rating' | 'reviewCount' | 'distanceKm' | 'legal' | 'createdAt'>>) {
   await delay(500)
   const user = requireUser('restaurant')
+  assertAllowedPatchFields(patch, RESTAURANT_EDITABLE_FIELDS)
   if (patch.name !== undefined && patch.name.trim().length < 2) throw new ServiceError('Restaurant name is required.')
   if (patch.openTime && patch.closeTime && patch.openTime >= patch.closeTime) throw new ServiceError('Closing time must be after opening time.')
+  if (patch.latitude !== undefined && (!Number.isFinite(patch.latitude) || patch.latitude < -90 || patch.latitude > 90)) throw new ServiceError('Restaurant latitude is invalid.')
+  if (patch.longitude !== undefined && (!Number.isFinite(patch.longitude) || patch.longitude < -180 || patch.longitude > 180)) throw new ServiceError('Restaurant longitude is invalid.')
+  if ((patch.latitude === undefined) !== (patch.longitude === undefined)) throw new ServiceError('Both restaurant coordinates are required.')
   commit((d) => {
     const r = d.restaurants.find((x) => x.id === user.restaurantId)
     if (!r) throw new ServiceError('Restaurant not found.')
@@ -52,11 +76,14 @@ export async function updateRestaurant(patch: Partial<Omit<Restaurant, 'id' | 'o
   })
 }
 
-export async function updateInstitution(patch: Partial<Omit<SocialInstitution, 'id' | 'ownerId' | 'verification'>>) {
+export async function updateInstitution(patch: Partial<Omit<SocialInstitution, 'id' | 'ownerId' | 'verification' | 'legal' | 'createdAt'>>) {
   await delay(500)
   const user = requireUser('institution')
+  assertAllowedPatchFields(patch, INSTITUTION_EDITABLE_FIELDS)
   if (patch.name !== undefined && patch.name.trim().length < 2) throw new ServiceError('Institution name is required.')
   if (patch.maxDailyCapacity !== undefined && patch.maxDailyCapacity < 1) throw new ServiceError('Capacity must be at least 1 meal.')
+  if (patch.mealsNeeded !== undefined && (!Number.isInteger(patch.mealsNeeded) || patch.mealsNeeded < 1)) throw new ServiceError('Meals needed must be a positive whole number.')
+  if (patch.donationUrgency !== undefined && !['low', 'medium', 'high'].includes(patch.donationUrgency)) throw new ServiceError('Choose a valid donation urgency.')
   commit((d) => {
     const i = d.institutions.find((x) => x.id === user.institutionId)
     if (!i) throw new ServiceError('Institution not found.')

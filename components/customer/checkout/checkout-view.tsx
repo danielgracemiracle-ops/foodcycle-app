@@ -225,7 +225,7 @@ export function CheckoutView({ initialType }: { initialType: OrderType }) {
                     </span>
                     <span className="flex gap-4 text-sm">
                       <span className="flex flex-col">
-                        <span className="text-xs text-muted-foreground">Meals needed</span>
+                        <span className="text-xs text-muted-foreground">Pax needed</span>
                         <span className="font-semibold tabular-nums">{inst.mealsNeeded}</span>
                       </span>
                       <span className="flex flex-col">

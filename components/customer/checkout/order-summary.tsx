@@ -11,7 +11,7 @@ export function SummaryTotals({ totals, toCustomer = false }: { totals: Totals; 
   return (
     <dl className="flex flex-col gap-2 text-sm">
       <div className="flex justify-between">
-        <dt className="text-muted-foreground">Subtotal ({totals.count} item{totals.count === 1 ? '' : 's'})</dt>
+        <dt className="text-muted-foreground">Subtotal ({totals.count} pax)</dt>
         <dd className="tabular-nums">{formatRupiah(totals.subtotal)}</dd>
       </div>
       <div className="flex justify-between">
@@ -48,7 +48,7 @@ export function SummaryLines({ lines }: { lines: Lines }) {
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <GradeBadge grade={calculateGrade(food)} className="h-5" />
               <span className="text-xs text-muted-foreground tabular-nums">
-                {item.quantity} x {formatRupiah(food.price)}
+                {item.quantity} pax × {formatRupiah(food.price)} each
               </span>
             </div>
             <p className="truncate text-xs text-muted-foreground">

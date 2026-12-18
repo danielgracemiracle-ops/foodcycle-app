@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Bike, Building2, Loader2, ShoppingBag, Store } from 'lucide-react'
+import { Bike, Building2, Loader2, MailCheck, ShoppingBag, Store } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Role } from '@/types'
 import { cn } from '@/lib/utils'
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { FormField } from '@/components/shared/form-field'
+import { GoogleAddressSearch } from '@/components/shared/google-address-search'
 import { EMPTY_LEGAL, validateLegal, type LegalDraft, type LegalErrors } from '@/lib/registration'
 import type { DocKind, PartnerRole, UploadedDoc } from '@/lib/legal-docs'
 import { LegalFields } from './legal-fields'
@@ -40,6 +41,7 @@ export function RegisterForm() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState('')
   const [pending, setPending] = useState(false)
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const needsOrg = role === 'restaurant' || role === 'institution'
@@ -67,13 +69,36 @@ export function RegisterForm() {
     if (!validate()) return
     setPending(true)
     try {
-      const user = await register({ role, name: form.name, email: form.email, password: form.password, phone: form.phone || undefined, location: form.location || undefined, organization: form.organization || undefined, legal: needsLegal ? legal : undefined })
+      const result = await register({ role, name: form.name, email: form.email, password: form.password, phone: form.phone || undefined, location: form.location || undefined, organization: form.organization || undefined, legal: needsLegal ? legal : undefined })
+      if (result.emailVerificationRequired) {
+        setRegisteredEmail(form.email.trim())
+        setPending(false)
+        return
+      }
       toast.success(!needsLegal ? 'Account created. Welcome to FoodCycle!' : 'Account created. Your profile is pending admin verification.')
-      router.replace(ROLE_HOME[user.role])
+      router.replace(ROLE_HOME[result.user.role])
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Registration failed.')
       setPending(false)
     }
+  }
+
+  if (registeredEmail) {
+    return (
+      <div className="flex flex-col gap-6">
+        <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-accent text-primary">
+          <MailCheck className="size-6" aria-hidden="true" />
+        </span>
+        <div className="flex flex-col gap-2">
+          <h1 className="font-heading text-3xl font-bold tracking-tight">Verify your email</h1>
+          <p className="leading-relaxed text-muted-foreground">
+            We sent a verification link to <strong className="text-foreground">{registeredEmail}</strong>. Verify your address before logging in.
+          </p>
+        </div>
+        <p className="text-sm text-muted-foreground">The link expires after one hour. Check your spam folder if it does not arrive.</p>
+        <Link href="/login" className="text-sm font-semibold text-primary hover:underline">Back to log in</Link>
+      </div>
+    )
   }
 
   return (
@@ -119,8 +144,19 @@ export function RegisterForm() {
           <FormField label="Phone (optional)">
             {(p) => <Input {...p} type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} className="h-11" />}
           </FormField>
-          <FormField label="Location (optional)">
-            {(p) => <Input {...p} autoComplete="address-level2" value={form.location} onChange={set('location')} placeholder="e.g. Tebet, Jakarta" className="h-11" />}
+          <FormField className="sm:col-span-2" label="Address or area (optional)" hint="Search with Google Maps or enter it manually.">
+            {(p) => (
+              <GoogleAddressSearch
+                inputId={p.id}
+                hideInternalLabel
+                inputAriaDescribedBy={p['aria-describedby']}
+                inputAriaInvalid={p['aria-invalid']}
+                value={form.location}
+                onValueChange={(location) => setForm((current) => ({ ...current, location }))}
+                onSelect={({ address }) => setForm((current) => ({ ...current, location: address }))}
+                placeholder="Search an address or area"
+              />
+            )}
           </FormField>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">

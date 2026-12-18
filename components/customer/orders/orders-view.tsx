@@ -88,7 +88,7 @@ export function OrdersView() {
                       )}
                     </div>
                     <p className="truncate font-semibold">
-                      {o.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
+                      {o.items.map((i) => `${i.quantity} pax ${i.name}`).join(', ')}
                     </p>
                     <p className="truncate text-sm text-muted-foreground">
                       {restaurant?.name} · {formatDateTime(o.createdAt)}
