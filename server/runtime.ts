@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg'
 import type { Db, Notification } from '@/types'
 import { createSeed, DB_VERSION, DEMO_COURIER } from '@/data/seed'
 import { calculateFoodGrade } from '@/lib/quality'
+import { computeDonationUrgency } from '@/lib/urgency'
 import { ensureCourierDemo } from '@/data/courier-demo'
 import { auth } from '@/lib/auth'
 import { pool } from '@/lib/db'
@@ -51,6 +52,15 @@ function addDemoRestaurantLocations(doc: Db) {
   }
   for (const food of demoSeed.foods) {
     if (!foodIds.has(food.id)) doc.foods.push({ ...food })
+  }
+  const seededEmergencies = new Map(demoSeed.institutions.map((institution) => [institution.id, institution]))
+  for (const institution of doc.institutions) {
+    const seeded = seededEmergencies.get(institution.id)
+    if (institution.emergencyType === undefined && seeded?.emergencyType) {
+      institution.emergencyType = seeded.emergencyType
+      institution.emergencyNote = seeded.emergencyNote
+    }
+    institution.donationUrgency = computeDonationUrgency(institution)
   }
   if (doc.version >= DB_VERSION) return
   const seededInstitutions = new Map(demoSeed.institutions.map((institution) => [institution.id, institution]))
