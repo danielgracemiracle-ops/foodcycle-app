@@ -7,9 +7,9 @@ import { loadState } from '@/app/actions/service'
 import { setDb } from '@/services/mock-db'
 
 /** Loads the signed-in user's view of the server state and keeps it fresh across devices. */
-export function StateSync() {
+export function StateSync({ demoMode }: { demoMode: boolean }) {
   const warned = useRef(false)
-  const { data, error } = useSWR('app-state', () => loadState(), {
+  const { data, error } = useSWR(['app-state', demoMode], () => loadState(), {
     refreshInterval: 5000,
     revalidateOnFocus: true,
   })

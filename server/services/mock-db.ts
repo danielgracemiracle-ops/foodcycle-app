@@ -13,6 +13,7 @@ export type Sequence = 'order_number_seq' | 'donation_number_seq' | 'payment_num
 export interface DbContext {
   db: Db
   dirty: boolean
+  readOnly?: boolean
   nextval?: (sequence: Sequence) => Promise<number>
   /** Raw query on the same transaction as the document write, so both commit or roll back together. */
   sql?: <R extends Record<string, unknown>>(text: string, params?: unknown[]) => Promise<R[]>
@@ -26,23 +27,32 @@ function context() {
   return ctx
 }
 
+function assertWritable(ctx: DbContext) {
+  if (ctx.readOnly) throw new Error('Writes are disabled in the public demo.')
+}
+
 export const getDb = () => context().db
 
 /** Database-generated, gap-tolerant and collision-free numbers (Postgres sequences are never reused). */
 export async function nextNumber(sequence: Sequence) {
-  const nextval = context().nextval
+  const ctx = context()
+  assertWritable(ctx)
+  const nextval = ctx.nextval
   if (!nextval) throw new Error('Sequence access requires a write context')
   return nextval(sequence)
 }
 
 export async function txQuery<R extends Record<string, unknown>>(text: string, params?: unknown[]) {
-  const sql = context().sql
+  const ctx = context()
+  assertWritable(ctx)
+  const sql = ctx.sql
   if (!sql) throw new Error('SQL access requires a write context')
   return sql<R>(text, params)
 }
 
 export function commit(mutator: (draft: Db) => void) {
   const ctx = context()
+  assertWritable(ctx)
   const draft = structuredClone(ctx.db)
   mutator(draft)
   ctx.db = draft
