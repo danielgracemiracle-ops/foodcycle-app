@@ -45,20 +45,15 @@ export function GradeBadge({
   return (
     <span
       className={cn(
-        'inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs leading-none font-semibold',
+        'inline-flex h-6 min-w-6 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1.5 font-heading text-sm leading-none font-bold',
         GRADE_STYLE[grade],
         className,
       )}
-      title={`${info.label}: ${info.description}`}
+      title={`Grade ${grade}`}
+      data-compact={compact || undefined}
     >
-      <span className="font-heading text-sm leading-none font-bold">{grade}</span>
-      <span className="sr-only">Grade {grade}, </span>
-      {compact ? (
-        <>
-          <span className="sm:hidden">{info.shortLabel}</span>
-          <span className="hidden sm:inline">{info.label}</span>
-        </>
-      ) : info.label}
+      <span className="sr-only">Grade </span>
+      {grade === 'Expired' ? 'Exp' : grade}
     </span>
   )
 }
