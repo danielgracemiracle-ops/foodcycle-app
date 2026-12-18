@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg'
 import type { Db, Notification } from '@/types'
 import { createSeed, DB_VERSION, DEMO_COURIER } from '@/data/seed'
 import { calculateFoodGrade } from '@/lib/quality'
+import { computeDonationUrgency } from '@/lib/urgency'
 import { ensureCourierDemo } from '@/data/courier-demo'
 import { auth } from '@/lib/auth'
 import { pool } from '@/lib/db'
@@ -36,10 +37,30 @@ function addDemoRestaurantLocations(doc: Db) {
   const seededFoods = new Map(demoSeed.foods.map((food) => [food.id, food]))
   for (const food of doc.foods) {
     const seeded = seededFoods.get(food.id)
-    if (seeded && !food.preparedAt) food.preparedAt = seeded.preparedAt
+    if (!seeded) continue
+    if (!food.preparedAt) food.preparedAt = seeded.preparedAt
+    // Older stored demo variants copied the wrong source dish, so keep their photo and details in step with the seed.
+    if (food.image.startsWith('/foods/') && food.image !== seeded.image) {
+      Object.assign(food, {
+        image: seeded.image,
+        category: seeded.category,
+        restaurantId: seeded.restaurantId,
+        ingredients: seeded.ingredients,
+        allergens: seeded.allergens,
+      })
+    }
   }
   for (const food of demoSeed.foods) {
     if (!foodIds.has(food.id)) doc.foods.push({ ...food })
+  }
+  const seededEmergencies = new Map(demoSeed.institutions.map((institution) => [institution.id, institution]))
+  for (const institution of doc.institutions) {
+    const seeded = seededEmergencies.get(institution.id)
+    if (institution.emergencyType === undefined && seeded?.emergencyType) {
+      institution.emergencyType = seeded.emergencyType
+      institution.emergencyNote = seeded.emergencyNote
+    }
+    institution.donationUrgency = computeDonationUrgency(institution)
   }
   if (doc.version >= DB_VERSION) return
   const seededInstitutions = new Map(demoSeed.institutions.map((institution) => [institution.id, institution]))

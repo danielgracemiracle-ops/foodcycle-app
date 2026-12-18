@@ -4,6 +4,7 @@ export type Role = 'customer' | 'restaurant' | 'institution' | 'courier' | 'admi
 export type AccountStatus = 'active' | 'suspended'
 export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
 export type DonationUrgency = 'low' | 'medium' | 'high'
+export type EmergencyType = 'none' | 'bencana' | 'musibah' | 'lonjakan'
 
 export const FOOD_CATEGORIES = [
   'Rice & Rice Dishes', 'Meat & Poultry', 'Seafood', 'Noodles & Pasta', 'Vegetables & Salad',
@@ -114,6 +115,8 @@ export interface SocialInstitution {
   verification: VerificationStatus
   mealsNeeded: number
   donationUrgency: DonationUrgency
+  emergencyType?: EmergencyType
+  emergencyNote?: string
   acceptingDonations: boolean
   openTime: string
   closeTime: string

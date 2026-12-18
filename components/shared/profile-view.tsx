@@ -3,7 +3,10 @@
 import { HandHeart, Leaf, MapPin, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import type { DonationUrgency, SocialInstitution, User } from '@/types'
+import type { DonationUrgency, EmergencyType, SocialInstitution, User } from '@/types'
+import { computeDonationUrgency, EMERGENCY_LABEL, HIGH_PORTION_THRESHOLD, MEDIUM_PORTION_THRESHOLD } from '@/lib/urgency'
+
+const URGENCY_LABEL: Record<DonationUrgency, string> = { high: 'Tinggi', medium: 'Sedang', low: 'Rendah' }
 import { useAction, useCurrentUser, useDb, useHydrated, useMyInstitution } from '@/hooks/use-db'
 import { formatDate } from '@/lib/format'
 import { userImpact } from '@/lib/selectors'
@@ -143,38 +146,56 @@ function RestaurantLocationForm({ latitude, longitude }: { latitude?: number; lo
 
 function InstitutionNeedsForm({ institution }: { institution: SocialInstitution }) {
   const [mealsNeeded, setMealsNeeded] = useState(String(institution.mealsNeeded))
-  const [urgency, setUrgency] = useState<DonationUrgency>(institution.donationUrgency ?? 'medium')
+  const [emergencyType, setEmergencyType] = useState<EmergencyType>(institution.emergencyType ?? 'none')
+  const [emergencyNote, setEmergencyNote] = useState(institution.emergencyNote ?? '')
   const [error, setError] = useState('')
   const [save, saving] = useAction(updateInstitution, { success: 'Institution donation needs updated' })
+  const count = Number(mealsNeeded)
+  const previewUrgency = computeDonationUrgency({ mealsNeeded: Number.isFinite(count) ? count : 0, emergencyType })
+  const urgencyReason = emergencyType !== 'none'
+    ? `Ada keadaan darurat (${EMERGENCY_LABEL[emergencyType].toLowerCase()})`
+    : count >= HIGH_PORTION_THRESHOLD
+      ? `Butuh ${HIGH_PORTION_THRESHOLD}+ porsi`
+      : count >= MEDIUM_PORTION_THRESHOLD
+        ? `Butuh ${MEDIUM_PORTION_THRESHOLD}–${HIGH_PORTION_THRESHOLD - 1} porsi`
+        : `Butuh kurang dari ${MEDIUM_PORTION_THRESHOLD} porsi`
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    const count = Number(mealsNeeded)
     if (!Number.isInteger(count) || count < 1) {
       setError('Enter a whole number greater than zero.')
       return
     }
     setError('')
-    save({ mealsNeeded: count, donationUrgency: urgency })
+    save({ mealsNeeded: count, emergencyType, emergencyNote: emergencyType === 'none' ? '' : emergencyNote.trim().slice(0, 200) })
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <p className="text-sm leading-relaxed text-muted-foreground">These values help donors understand how urgently your community needs food. Each donation keeps a snapshot for fair, consistent contribution scoring.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Urgensi dihitung otomatis dari jumlah porsi yang dibutuhkan dan keadaan darurat seperti bencana atau musibah.</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Meals needed per day" error={error} hint="The number of people or meal portions you currently need.">
+        <FormField label="Porsi dibutuhkan per hari" error={error} hint={`${HIGH_PORTION_THRESHOLD}+ porsi = Tinggi, ${MEDIUM_PORTION_THRESHOLD}+ = Sedang.`}>
           {(field) => <Input {...field} type="number" min={1} step={1} value={mealsNeeded} onChange={(event) => setMealsNeeded(event.target.value)} inputMode="numeric" />}
         </FormField>
-        <FormField label="Urgensi donasi" hint="Shown to customers in the Urgensi Donasi section on Explore.">
+        <FormField label="Keadaan darurat" hint="Keadaan darurat langsung membuat urgensi Tinggi.">
           {(field) => (
-            <select {...field} value={urgency} onChange={(event) => setUrgency(event.target.value as DonationUrgency)} className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
-              <option value="high">Tinggi</option>
-              <option value="medium">Sedang</option>
-              <option value="low">Rendah</option>
+            <select {...field} value={emergencyType} onChange={(event) => setEmergencyType(event.target.value as EmergencyType)} className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
+              {(Object.keys(EMERGENCY_LABEL) as EmergencyType[]).map((type) => (
+                <option key={type} value={type}>{EMERGENCY_LABEL[type]}</option>
+              ))}
             </select>
           )}
         </FormField>
+        {emergencyType !== 'none' && (
+          <FormField className="sm:col-span-2" label="Keterangan darurat" hint="Contoh: Banjir, dapur terendam. Ditampilkan ke donatur.">
+            {(field) => <Input {...field} maxLength={200} value={emergencyNote} onChange={(event) => setEmergencyNote(event.target.value)} placeholder="Ceritakan singkat apa yang terjadi" />}
+          </FormField>
+        )}
       </div>
+      <p role="status" className="text-sm">
+        Urgensi: <span className="font-semibold">{URGENCY_LABEL[previewUrgency]}</span>
+        <span className="text-muted-foreground">{' · '}{urgencyReason}</span>
+      </p>
       <Button type="submit" disabled={saving} className="self-start">{saving ? 'Saving…' : 'Save donation needs'}</Button>
     </form>
   )
@@ -224,7 +245,7 @@ export function ProfileView() {
       )}
       {user.role === 'institution' && institution && (
         <Panel title="Donation needs" description="Urgency and daily meal requirements help prioritize community support.">
-          <InstitutionNeedsForm key={`${institution.id}-${institution.mealsNeeded}-${institution.donationUrgency}`} institution={institution} />
+          <InstitutionNeedsForm key={`${institution.id}-${institution.mealsNeeded}-${institution.emergencyType ?? 'none'}-${institution.emergencyNote ?? ''}`} institution={institution} />
         </Panel>
       )}
     </div>

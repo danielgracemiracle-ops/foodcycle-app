@@ -1,7 +1,8 @@
 'use client'
 
-import { AlertTriangle, ArrowRight, Building2, Check, HandHeart, SearchX, Search, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Building2, Check, HandHeart, SearchX, Search, Siren, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { EMERGENCY_LABEL, hasEmergency } from '@/lib/urgency'
 import { ButtonLink } from '@/components/shared/button-link'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
@@ -77,7 +78,9 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
     () => db.institutions
       .filter((institution) => institution.verification === 'approved' && institution.acceptingDonations)
       .sort((a, b) => {
-        return URGENCY_ORDER[a.donationUrgency] - URGENCY_ORDER[b.donationUrgency] || b.mealsNeeded - a.mealsNeeded
+        return URGENCY_ORDER[a.donationUrgency] - URGENCY_ORDER[b.donationUrgency]
+          || Number(hasEmergency(b)) - Number(hasEmergency(a))
+          || b.mealsNeeded - a.mealsNeeded
       }),
     [db.institutions],
   )
@@ -280,6 +283,15 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
                           <span><span className="font-semibold tabular-nums">{institution.mealsNeeded.toLocaleString('id-ID')}</span> porsi dibutuhkan</span>
                         </p>
                       </div>
+                      {hasEmergency(institution) && institution.emergencyType && (
+                        <div className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                          <Siren className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                          <p className="leading-snug">
+                            <span className="font-semibold">{EMERGENCY_LABEL[institution.emergencyType]}</span>
+                            {institution.emergencyNote && <span className="text-foreground/80">{' · '}{institution.emergencyNote}</span>}
+                          </p>
+                        </div>
+                      )}
                       <span className="mt-auto flex items-center gap-1.5 text-sm font-medium text-primary">
                         {selected ? <Check className="size-4" aria-hidden="true" /> : <HandHeart className="size-4" aria-hidden="true" />}
                         {selected ? 'Tujuan donasi dipilih' : 'Kirim makanan ke sini'}

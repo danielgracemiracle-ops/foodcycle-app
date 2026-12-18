@@ -1,8 +1,10 @@
-import type { Restaurant, SocialInstitution, User, UserPreferences } from '@/types'
+import type { EmergencyType, Restaurant, SocialInstitution, User, UserPreferences } from '@/types'
+import { computeDonationUrgency, EMERGENCY_LABEL, hasEmergency } from '@/lib/urgency'
 import { commit } from './mock-db'
-import { delay, requireUser, ServiceError } from './utils'
+import { delay, notify, requireUser, ServiceError } from './utils'
 
 const PHONE_RE = /^[+\d][\d\s-]{6,}$/
+const EMERGENCY_TYPES: EmergencyType[] = ['none', 'bencana', 'musibah', 'lonjakan']
 
 const RESTAURANT_EDITABLE_FIELDS = [
   'name', 'description', 'address', 'city', 'latitude', 'longitude',
@@ -11,7 +13,7 @@ const RESTAURANT_EDITABLE_FIELDS = [
 
 const INSTITUTION_EDITABLE_FIELDS = [
   'name', 'description', 'address', 'city', 'phone', 'email', 'mealsNeeded',
-  'acceptingDonations', 'donationUrgency', 'openTime', 'closeTime', 'preferredCategories',
+  'acceptingDonations', 'emergencyType', 'emergencyNote', 'openTime', 'closeTime', 'preferredCategories',
   'maxDailyCapacity', 'preferredPickupTime',
 ] as const
 
@@ -83,10 +85,24 @@ export async function updateInstitution(patch: Partial<Omit<SocialInstitution, '
   if (patch.name !== undefined && patch.name.trim().length < 2) throw new ServiceError('Institution name is required.')
   if (patch.maxDailyCapacity !== undefined && patch.maxDailyCapacity < 1) throw new ServiceError('Capacity must be at least 1 meal.')
   if (patch.mealsNeeded !== undefined && (!Number.isInteger(patch.mealsNeeded) || patch.mealsNeeded < 1)) throw new ServiceError('Meals needed must be a positive whole number.')
-  if (patch.donationUrgency !== undefined && !['low', 'medium', 'high'].includes(patch.donationUrgency)) throw new ServiceError('Choose a valid donation urgency.')
+  if (patch.emergencyType !== undefined && !EMERGENCY_TYPES.includes(patch.emergencyType)) throw new ServiceError('Choose a valid emergency type.')
+  if (patch.emergencyNote !== undefined && (typeof patch.emergencyNote !== 'string' || patch.emergencyNote.length > 200)) throw new ServiceError('Emergency note must be 200 characters or fewer.')
   commit((d) => {
     const i = d.institutions.find((x) => x.id === user.institutionId)
     if (!i) throw new ServiceError('Institution not found.')
+    const previousEmergency = i.emergencyType ?? 'none'
     Object.assign(i, patch)
+    if (i.emergencyType === 'none') i.emergencyNote = undefined
+    else if (i.emergencyNote) i.emergencyNote = i.emergencyNote.trim()
+    i.donationUrgency = computeDonationUrgency(i)
+
+    const emergency = i.emergencyType ?? 'none'
+    if (hasEmergency(i) && emergency !== previousEmergency && i.acceptingDonations !== false) {
+      const detail = i.emergencyNote ? ` ${i.emergencyNote}` : ''
+      const message = `${i.name} (${i.city}) membutuhkan ${i.mealsNeeded} porsi makanan.${detail} Kirim makanan ke sana sekarang.`
+      for (const customer of d.users.filter((u) => u.role === 'customer' && u.status !== 'suspended')) {
+        notify(d, customer.id, 'donation', `${EMERGENCY_LABEL[emergency]}: ${i.name} butuh bantuan`, message, '/explore')
+      }
+    }
   })
 }

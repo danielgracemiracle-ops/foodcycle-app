@@ -74,7 +74,7 @@ export function createSeed(nowMs = Date.now()): Db {
   const institutions: SocialInstitution[] = [
     { id: 'i-harapan', ownerId: 'u-inst', name: 'Panti Asuhan Harapan', description: 'Orphanage caring for 48 children aged 4–17 in Tebet.', address: 'Jl. Tebet Barat No. 14', city: 'Jakarta', phone: '+62 21 830 1122', email: 'institution@foodcycle.id', verification: 'approved', mealsNeeded: 48, donationUrgency: 'high', acceptingDonations: true, openTime: '07:00', closeTime: '20:00', preferredCategories: ['Rice', 'Bakery', 'Other'], maxDailyCapacity: 60, preferredPickupTime: '17:00–19:00', createdAt: daysAgo(150) },
     { id: 'i-kasih', name: 'Rumah Kasih Lansia', description: 'Elderly care home providing daily meals for 30 residents.', address: 'Jl. Pancoran No. 3', city: 'Jakarta', phone: '+62 21 830 3344', email: 'kasih@lansia.id', verification: 'approved', mealsNeeded: 30, donationUrgency: 'medium', acceptingDonations: true, openTime: '06:00', closeTime: '19:00', preferredCategories: ['Rice', 'Noodles'], maxDailyCapacity: 35, preferredPickupTime: '11:00–13:00', createdAt: daysAgo(120) },
-    { id: 'i-pelita', name: 'Yayasan Pelita Anak', description: 'After-school learning centre serving dinner for kids.', address: 'Jl. Manggarai No. 22', city: 'Jakarta', phone: '+62 21 830 5566', email: 'pelita@anak.id', verification: 'approved', mealsNeeded: 25, donationUrgency: 'medium', acceptingDonations: true, openTime: '13:00', closeTime: '21:00', preferredCategories: ['Snacks', 'Bakery', 'Drinks'], maxDailyCapacity: 40, preferredPickupTime: '16:00–18:00', createdAt: daysAgo(90) },
+    { id: 'i-pelita', name: 'Yayasan Pelita Anak', description: 'After-school learning centre serving dinner for kids.', address: 'Jl. Manggarai No. 22', city: 'Jakarta', phone: '+62 21 830 5566', email: 'pelita@anak.id', verification: 'approved', mealsNeeded: 25, donationUrgency: 'high', emergencyType: 'bencana', emergencyNote: 'Banjir di Manggarai, dapur yayasan terendam.', acceptingDonations: true, openTime: '13:00', closeTime: '21:00', preferredCategories: ['Snacks', 'Bakery', 'Drinks'], maxDailyCapacity: 40, preferredPickupTime: '16:00–18:00', createdAt: daysAgo(90) },
     { id: 'i-bersama', name: 'Dapur Umum Bersama', description: 'Community kitchen supporting families in need.', address: 'Jl. Kampung Melayu No. 9', city: 'Jakarta', phone: '+62 21 830 7788', email: 'dapur@bersama.id', verification: 'pending', mealsNeeded: 80, donationUrgency: 'high', acceptingDonations: false, openTime: '08:00', closeTime: '18:00', preferredCategories: ['Rice'], maxDailyCapacity: 100, preferredPickupTime: '10:00–12:00', createdAt: daysAgo(2) },
   ]
 
@@ -130,8 +130,8 @@ export function createSeed(nowMs = Date.now()): Db {
     { source: 6, id: 'f-pandan-cheese', name: 'Pandan Cheese Bread', description: 'Soft pandan milk bread with a light cheese filling.' },
     { source: 8, id: 'f-quinoa-chicken', name: 'Quinoa Chicken Salad', description: 'Quinoa, grilled chicken, avocado and lemon dressing.' },
     { source: 9, id: 'f-fruit-smoothie', name: 'Tropical Fruit Smoothie', description: 'Banana and pineapple blended with spinach and chia.' },
-    { source: 11, id: 'f-gado-tempe', name: 'Gado-Gado Tempeh Bowl', description: 'Fresh vegetables, tofu and tempeh with peanut sauce.' },
-    { source: 14, id: 'f-kopi-oat', name: 'Iced Oat Coffee', description: 'Chilled espresso with oat drink and palm sugar.' },
+    { source: 10, id: 'f-gado-tempe', name: 'Gado-Gado Tempeh Bowl', description: 'Fresh vegetables, tofu and tempeh with peanut sauce.' },
+    { source: 13, id: 'f-kopi-oat', name: 'Iced Oat Coffee', description: 'Chilled espresso with oat drink and palm sugar.' },
     { source: 0, id: 'f-chicken-rice-sambal', name: 'Chicken Rice Sambal Matah', description: 'Grilled chicken and jasmine rice topped with fresh Balinese shallot and lemongrass sambal.' },
     { source: 1, id: 'f-beef-ramen-miso', name: 'Miso Beef Ramen', description: 'Beef ramen in a savoury miso broth with egg and fresh scallions.' },
     { source: 2, id: 'f-dimsum-chicken', name: 'Chicken Siomay Box', description: 'Steamed chicken siomay with a mix of savoury bites, ready to share.' },
@@ -140,11 +140,11 @@ export function createSeed(nowMs = Date.now()): Db {
     { source: 5, id: 'f-croissant-almond', name: 'Almond Croissant Box', description: 'Flaky butter croissants finished with toasted almond and a light dusting of sugar.' },
     { source: 7, id: 'f-banana-walnut', name: 'Banana Walnut Loaf', description: 'Moist banana bread with crunchy walnuts, sliced and ready to enjoy.' },
     { source: 8, id: 'f-quinoa-chickpea', name: 'Quinoa Chickpea Bowl', description: 'Tri-colour quinoa with chickpeas, tomato and a bright lemon-tahini dressing.' },
-    { source: 10, id: 'f-smoothie-pineapple', name: 'Pineapple Green Smoothie', description: 'A refreshing blend of spinach, banana, pineapple and chia.' },
-    { source: 11, id: 'f-gado-tempe-spicy', name: 'Gado-Gado Tempeh Sambal', description: 'Fresh vegetables, tofu and tempeh with rich peanut sauce and sambal.' },
-    { source: 12, id: 'f-pisang-madu', name: 'Pisang Goreng Madu', description: 'Golden fried banana pieces with a sweet honey glaze.' },
-    { source: 13, id: 'f-risoles-vegetable', name: 'Risoles Sayur Set', description: 'Crispy Indonesian pastry rolls filled with creamy vegetables.' },
-    { source: 15, id: 'f-mie-ayam-pangsit', name: 'Mie Ayam Pangsit', description: 'Springy egg noodles with sweet soy chicken, greens and crispy wonton.' },
+    { source: 9, id: 'f-smoothie-pineapple', name: 'Pineapple Green Smoothie', description: 'A refreshing blend of spinach, banana, pineapple and chia.' },
+    { source: 10, id: 'f-gado-tempe-spicy', name: 'Gado-Gado Tempeh Sambal', description: 'Fresh vegetables, tofu and tempeh with rich peanut sauce and sambal.' },
+    { source: 11, id: 'f-pisang-madu', name: 'Pisang Goreng Madu', description: 'Golden fried banana pieces with a sweet honey glaze.' },
+    { source: 12, id: 'f-risoles-vegetable', name: 'Risoles Sayur Set', description: 'Crispy Indonesian pastry rolls filled with creamy vegetables.' },
+    { source: 14, id: 'f-mie-ayam-pangsit', name: 'Mie Ayam Pangsit', description: 'Springy egg noodles with sweet soy chicken, greens and crispy wonton.' },
     { source: 16, id: 'f-nasi-uduk-balado', name: 'Nasi Uduk Telur Balado', description: 'Fragrant coconut rice with egg, tempeh and spicy balado sambal.' },
   ]
   for (const variant of extraVariants) {
