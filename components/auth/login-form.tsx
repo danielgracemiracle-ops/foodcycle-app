@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { enterPublicDemo } from '@/app/actions/public-demo'
+import { enterPublicDemo, exitPublicDemo } from '@/app/actions/public-demo'
 import { refreshState } from '@/services/bridge'
 import { login, ROLE_HOME } from '@/services/auth-service'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FormField } from '@/components/shared/form-field'
+import { DEMO_ACCOUNTS } from '@/lib/demo-accounts'
 
 function safeNext(next: string | null) {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : null
@@ -32,6 +33,7 @@ export function LoginForm() {
     setPendingDemoEmail('')
     setError('')
     try {
+      await exitPublicDemo()
       const user = await login(loginEmail, loginPassword)
       toast.success(`Welcome back, ${user.name.split(' ')[0]}!`)
       const next = safeNext(params.get('next'))
@@ -123,6 +125,42 @@ export function LoginForm() {
           {pending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
+
+      <section aria-labelledby="demo-accounts-title" className="flex flex-col gap-3 rounded-2xl border border-border bg-secondary/50 p-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="demo-accounts-title" className="text-sm font-semibold">Demo accounts</h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            All accounts use password <code className="rounded bg-background px-1.5 py-0.5 font-mono text-foreground">password123</code>. Click one to log in.
+          </p>
+        </div>
+        <ul className="flex flex-col gap-2">
+          {DEMO_ACCOUNTS.map((account) => (
+            <li key={account.email}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setEmail(account.email)
+                  setPassword(account.password)
+                  setPendingDemoEmail(account.email)
+                  void authenticate(account.email, account.password).then(() => setPendingDemoEmail(''))
+                }}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2 text-left transition-colors hover:border-primary disabled:opacity-60"
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-sm font-semibold">{account.label}</span>
+                  <span className="truncate font-mono text-xs text-muted-foreground">{account.email}</span>
+                </span>
+                {pending && pendingDemoEmail === account.email ? (
+                  <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
+                ) : (
+                  <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-secondary/50 p-4">
         <div className="flex flex-col gap-1">

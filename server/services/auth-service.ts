@@ -43,7 +43,6 @@ export async function login(email: string, password: string): Promise<User> {
     if (code === 'EMAIL_NOT_VERIFIED') {
       throw new ServiceError('Please verify your email. We sent a fresh link to your inbox.')
     }
-    if (process.env.NODE_ENV === 'production') throw new ServiceError('Incorrect email or password.')
     const demo = DEMO_ACCOUNTS.find((account) => account.email === normalized && account.password === password)
     if (!demo) throw new ServiceError('Incorrect email or password.')
     try {
