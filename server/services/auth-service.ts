@@ -2,7 +2,8 @@ import 'server-only'
 import { headers } from 'next/headers'
 import type { User } from '@/types'
 import { DEMO_ACCOUNTS } from '@/data/seed'
-import { auth } from '@/lib/auth'
+import { auth, requireVerification } from '@/lib/auth'
+import { pool } from '@/lib/db'
 import { toCourierProfile, toInstitutionLegal, toRestaurantLegal, validateLegal } from '@/lib/registration'
 import type { RegisterInput } from '@/lib/roles'
 import { uploadedDocsProblem } from '@/server/legal-docs'
@@ -40,13 +41,20 @@ export async function login(email: string, password: string): Promise<User> {
       typeof error.body === 'object' && error.body !== null && 'code' in error.body
         ? error.body.code
         : undefined
-    if (code === 'EMAIL_NOT_VERIFIED') {
+    const demo = DEMO_ACCOUNTS.find((account) => account.email === normalized && account.password === password)
+    if (code === 'EMAIL_NOT_VERIFIED' && !demo) {
       throw new ServiceError('Please verify your email. We sent a fresh link to your inbox.')
     }
-    const demo = DEMO_ACCOUNTS.find((account) => account.email === normalized && account.password === password)
     if (!demo) throw new ServiceError('Incorrect email or password.')
     try {
-      await auth.api.signUpEmail({ body: { email: normalized, password, name: user.name }, headers: await headers() })
+      // Demo inboxes don't exist, so their accounts are marked verified instead of emailed.
+      if (code !== 'EMAIL_NOT_VERIFIED') {
+        await auth.api.signUpEmail({ body: { email: normalized, password, name: user.name }, headers: await headers() })
+      }
+      if (requireVerification) {
+        await pool.query('UPDATE "user" SET "emailVerified" = true WHERE email = $1', [normalized])
+        await signIn(normalized, password)
+      }
     } catch {
       throw new ServiceError('Incorrect email or password.')
     }
@@ -172,7 +180,7 @@ export async function register(input: RegisterInput): Promise<RegistrationResult
   startSession(user, (await headers()).get('user-agent') ?? 'Unknown device')
   return {
     user,
-    emailVerificationRequired: process.env.NODE_ENV === 'production',
+    emailVerificationRequired: requireVerification,
   }
 }
 

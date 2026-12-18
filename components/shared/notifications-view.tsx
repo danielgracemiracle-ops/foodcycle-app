@@ -7,7 +7,7 @@ import type { NotificationType } from '@/types'
 import { useAction, useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { deleteNotification, markAllNotificationsRead, markNotificationRead } from '@/services/engagement-service'
+import { deleteNotification, markAllNotificationsRead, markNotificationRead } from '@/lib/services/engagement-service'
 import { EmptyState, PageHeader } from '@/components/shared/page'
 import { Button } from '@/components/ui/button'
 

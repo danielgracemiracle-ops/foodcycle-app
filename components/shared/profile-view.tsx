@@ -10,7 +10,7 @@ const URGENCY_LABEL: Record<DonationUrgency, string> = { high: 'Tinggi', medium:
 import { useAction, useCurrentUser, useDb, useHydrated, useMyInstitution } from '@/hooks/use-db'
 import { formatDate } from '@/lib/format'
 import { userImpact } from '@/lib/selectors'
-import { updateInstitution, updateProfile, updateRestaurant } from '@/services/profile-service'
+import { updateInstitution, updateProfile, updateRestaurant } from '@/lib/services/profile-service'
 import { EntityAvatar } from '@/components/shared/entity-avatar'
 import { FormField } from '@/components/shared/form-field'
 import { PageHeader, Panel, StatCard } from '@/components/shared/page'

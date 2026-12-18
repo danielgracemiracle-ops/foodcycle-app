@@ -396,19 +396,37 @@ export async function advanceDelivery(orderId: string, code?: string) {
   const user = requireUser('courier')
   const entered = typeof code === 'string' ? code.trim() : ''
   if (entered) await limit(RULES.handover, user.id)
+  let codeIssued = false
   commit((d) => {
     const order = d.orders.find((o) => o.id === orderId)
     if (!order || order.courierId !== user.id) throw new ServiceError('Delivery not found.')
     if (!needsCourier(order)) throw new ServiceError('This order is picked up by the customer.')
     if (order.status !== 'Ready for Pickup' && order.status !== 'Picked Up')
       throw new ServiceError('This delivery cannot be updated further.')
-    // Orders claimed before handover codes existed have none, so they can still be completed.
-    if (order.status === 'Picked Up' && order.handoverCode) {
+    if (order.status === 'Picked Up') {
+      // Orders claimed before handover codes existed get one now; the courier must still collect it.
+      if (!order.handoverCode) {
+        order.handoverCode = String(randomInt(0, 10000)).padStart(4, '0')
+        sendHandoverCode(d, order)
+        codeIssued = true
+        return
+      }
       if (!entered) throw new ServiceError('Ask the recipient for the 4-digit handover code.')
       if (entered !== order.handoverCode) throw new ServiceError('That handover code is not correct.')
     }
     advance(d, order)
   })
+  return { codeIssued }
+}
+
+function sendHandoverCode(d: Db, order: Order) {
+  if (order.type === 'donation') {
+    const donation = d.donations.find((x) => x.id === order.donationId)
+    const institution = d.institutions.find((i) => i.id === donation?.institutionId)
+    notify(d, institution?.ownerId, 'donation', 'Handover code', `Give code ${order.handoverCode} to the courier when ${order.id} arrives.`, '/institution/donations')
+  } else {
+    notify(d, order.customerId, 'order', 'Handover code', `Give code ${order.handoverCode} to the courier when ${order.id} arrives.`, `/orders/${order.id}`)
+  }
 }
 
 /** Courier gives a claimed delivery back before picking it up. */

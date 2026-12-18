@@ -41,7 +41,7 @@ app/                  Halaman per peran: (customer), restaurant, institution, ad
 components/           Komponen UI per peran
 lib/                  Logika bisnis murni (kualitas, grade, rekomendasi, refund, stok) + skema DB
 server/               Kode khusus server: checkout, Duitku, scope akses, layanan per domain
-services/             Klien layanan dan data contoh
+lib/services/         Pembungkus klien untuk server/services
 tests/                Tes unit dan integrasi (Vitest)
 docs/                 Dokumentasi proyek
 ```

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { exitPublicDemo } from '@/app/actions/public-demo'
 import { Button } from '@/components/ui/button'
-import { refreshState } from '@/services/bridge'
+import { refreshState } from '@/lib/services/bridge'
 
 export function PublicDemoBanner() {
   const router = useRouter()

@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { FilterPanel } from './filter-panel'
+import { GradeExplainer } from './grade-explainer'
 import { distanceKm, type Coordinates } from '@/lib/geo'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -421,6 +422,8 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
 
       {locationMessage && <p role="status" className="text-sm text-muted-foreground">{locationMessage}</p>}
       {showMap && <NearbyMap foods={results} restaurants={db.restaurants} center={userLocation} />}
+
+      <GradeExplainer />
 
       <div className="flex gap-8">
         <aside className="hidden w-72 shrink-0 lg:block" aria-label="Filters">

@@ -7,7 +7,7 @@ import { Bike, Building2, Loader2, MailCheck, ShoppingBag, Store } from 'lucide-
 import { toast } from 'sonner'
 import type { Role } from '@/types'
 import { cn } from '@/lib/utils'
-import { register, ROLE_HOME } from '@/services/auth-service'
+import { register, ROLE_HOME } from '@/lib/services/auth-service'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'

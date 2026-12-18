@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import useSWR from 'swr'
 import { toast } from 'sonner'
 import { loadState } from '@/app/actions/service'
-import { setDb } from '@/services/mock-db'
+import { setDb } from '@/lib/services/mock-db'
 
 /** Loads the signed-in user's view of the server state and keeps it fresh across devices. */
 export function StateSync({ demoMode }: { demoMode: boolean }) {

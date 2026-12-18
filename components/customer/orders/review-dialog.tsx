@@ -4,7 +4,7 @@ import { Star } from 'lucide-react'
 import { useState } from 'react'
 import type { Order } from '@/types'
 import { useAction } from '@/hooks/use-db'
-import { submitReview } from '@/services/engagement-service'
+import { submitReview } from '@/lib/services/engagement-service'
 import { StarInput } from '@/components/shared/rating-stars'
 import { Button } from '@/components/ui/button'
 import {

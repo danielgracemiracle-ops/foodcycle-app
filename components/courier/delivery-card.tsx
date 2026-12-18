@@ -7,7 +7,7 @@ import { useAction } from '@/hooks/use-db'
 import { formatDate, formatRupiah, pickupLabel } from '@/lib/format'
 import { courierEarning } from '@/lib/courier-pay'
 import { deliveryStage, mapsLink } from '@/lib/delivery'
-import { advanceDelivery, claimDelivery, releaseDelivery } from '@/services/order-service'
+import { advanceDelivery, claimDelivery, releaseDelivery } from '@/lib/services/order-service'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -22,7 +22,12 @@ const STAGE_LABEL = {
 
 export function DeliveryCard({ order, db, mode }: { order: Order; db: Db; mode: 'open' | 'mine' }) {
   const [claim, claiming] = useAction(claimDelivery, { success: 'Delivery accepted' })
-  const [advance, advancing] = useAction(advanceDelivery, { success: 'Delivery updated' })
+  const [advance, advancing] = useAction(advanceDelivery, {
+    success: (result) =>
+      result?.codeIssued
+        ? 'A handover code was just sent to the recipient. Ask them for it to finish.'
+        : 'Delivery updated',
+  })
   const [release, releasing] = useAction(releaseDelivery, { success: 'Delivery released' })
   const [code, setCode] = useState('')
 

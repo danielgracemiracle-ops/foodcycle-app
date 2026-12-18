@@ -405,6 +405,8 @@ export interface UserPreferences {
   preferredPickupTime: PickupPreference
   notifications: Record<string, boolean>
   privacy: { showProfile: boolean; shareImpact: boolean; twoFactor: boolean }
+  /** Saved from the home page; pre-fills courier delivery at checkout. */
+  homeAddress?: DeliveryAddress
 }
 
 export interface CartItem {

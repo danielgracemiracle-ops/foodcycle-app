@@ -9,9 +9,10 @@ import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { cartLines, cartTotals } from '@/lib/selectors'
 import { validateDeliveryAddress } from '@/lib/delivery'
 import { pickupLabel } from '@/lib/format'
+import { EMERGENCY_LABEL, URGENCY_LABEL, computeDonationUrgency, hasEmergency, sortByUrgency } from '@/lib/urgency'
 import { DEFAULT_PIN, DeliveryAddressForm } from './delivery-address-form'
 import { cn } from '@/lib/utils'
-import { saveCheckoutDraft } from '@/services/order-service'
+import { saveCheckoutDraft } from '@/lib/services/order-service'
 import { ButtonLink } from '@/components/shared/button-link'
 import { EmptyState, PageHeader, Panel } from '@/components/shared/page'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,8 @@ export function CheckoutView({ initialType, initialInstitutionId }: { initialTyp
   const [institutionId, setInstitutionId] = useState<string | undefined>(initialInstitutionId ?? saved?.institutionId)
   const [message, setMessage] = useState(saved?.message ?? '')
   const [fulfillment, setFulfillment] = useState<'pickup' | 'delivery'>(saved?.deliveryAddress ? 'delivery' : 'pickup')
-  const [address, setAddress] = useState<DeliveryAddress | undefined>(saved?.deliveryAddress)
+  const homeAddress = user ? db.preferences.find((p) => p.userId === user.id)?.homeAddress : undefined
+  const [address, setAddress] = useState<DeliveryAddress | undefined>(saved?.deliveryAddress ?? homeAddress)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -40,7 +42,7 @@ export function CheckoutView({ initialType, initialInstitutionId }: { initialTyp
   const addressValue: DeliveryAddress = address ?? { recipient: user.name, phone: user.phone ?? '', address: '', ...DEFAULT_PIN }
   const lines = cartLines(db, user.id)
   const totals = cartTotals(lines, type, delivered)
-  const institutions = db.institutions.filter((i) => i.verification === 'approved' && i.acceptingDonations)
+  const institutions = sortByUrgency(db.institutions.filter((i) => i.verification === 'approved' && i.acceptingDonations))
   const notDonatable = lines.filter((l) => !l.food.donationAvailable)
   const restaurants = [...new Map(lines.map((l) => [l.restaurant.id, l.restaurant])).values()]
 
@@ -199,9 +201,11 @@ export function CheckoutView({ initialType, initialInstitutionId }: { initialTyp
           )}
 
           {type === 'donation' && (
-            <Panel title="Choose a social institution" description="Only verified institutions currently accepting donations are shown.">
+            <Panel title="Choose a social institution" description="Verified institutions accepting donations, most urgent first.">
               <div role="radiogroup" aria-label="Social institution" className="flex flex-col gap-3">
-                {institutions.map((inst) => (
+                {institutions.map((inst) => {
+                  const urgency = computeDonationUrgency(inst)
+                  return (
                   <button
                     key={inst.id}
                     type="button"
@@ -220,8 +224,25 @@ export function CheckoutView({ initialType, initialInstitutionId }: { initialTyp
                       <span className="flex items-center gap-1.5 font-semibold">
                         {inst.name}
                         <BadgeCheck className="size-4 text-primary" aria-label="Verified" />
+                        <span
+                          className={cn(
+                            'rounded-full px-2 py-0.5 text-xs font-medium',
+                            urgency === 'high' && 'bg-destructive/10 text-destructive',
+                            urgency === 'medium' && 'bg-warning/25 text-foreground',
+                            urgency === 'low' && 'bg-muted text-muted-foreground',
+                          )}
+                        >
+                          <span className="sr-only">Urgensi </span>
+                          {URGENCY_LABEL[urgency]}
+                        </span>
                       </span>
                       <span className="text-sm text-muted-foreground">{inst.city} · {inst.address}</span>
+                      {hasEmergency(inst) && inst.emergencyType && (
+                        <span className="text-sm font-medium text-destructive">
+                          {EMERGENCY_LABEL[inst.emergencyType]}
+                          {inst.emergencyNote ? <span className="font-normal text-muted-foreground"> · {inst.emergencyNote}</span> : null}
+                        </span>
+                      )}
                     </span>
                     <span className="flex gap-4 text-sm">
                       <span className="flex flex-col">
@@ -234,7 +255,8 @@ export function CheckoutView({ initialType, initialInstitutionId }: { initialTyp
                       </span>
                     </span>
                   </button>
-                ))}
+                  )
+                })}
               </div>
 
               <div className="flex flex-col gap-2">
