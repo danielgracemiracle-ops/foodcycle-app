@@ -3,6 +3,7 @@
 import type { Db } from '@/types'
 import { RateLimitError } from '@/server/rate-limit'
 import { readAppDb, withAppDb } from '@/server/runtime'
+import { isPublicDemoMode } from '@/server/public-demo'
 import { scopeForViewer } from '@/server/scope'
 import * as admin from '@/server/services/admin-service'
 import * as authService from '@/server/services/auth-service'
@@ -30,6 +31,7 @@ export async function callService(service: string, method: string, args: unknown
   const mod = Object.hasOwn(SERVICES, service) ? SERVICES[service] : undefined
   const fn = mod && Object.hasOwn(mod, method) ? mod[method] : undefined
   if (typeof fn !== 'function' || !Array.isArray(args)) return { ok: false, error: 'Unknown action.' }
+  if (await isPublicDemoMode()) return { ok: false, error: 'Actions are disabled in the read-only public demo.' }
   try {
     const result = await withAppDb(() => (fn as (...a: unknown[]) => Promise<unknown>)(...args))
     return { ok: true, result: result ?? null }

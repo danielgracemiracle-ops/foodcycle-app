@@ -6,6 +6,7 @@ import { ALL_DOC_KINDS, MAX_DOC_BYTES, type DocKind, type UploadedDoc } from '@/
 import { readAppDb } from '@/server/runtime'
 import { signDoc, sniffType } from '@/server/legal-docs'
 import { limit, RateLimitError, RULES } from '@/server/rate-limit'
+import { isPublicDemoMode } from '@/server/public-demo'
 
 export const runtime = 'nodejs'
 
@@ -19,6 +20,7 @@ function isSameOrigin(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (await isPublicDemoMode()) return fail('Uploads are disabled in the public demo.', 403)
   if (!isSameOrigin(req)) return fail('Uploads must come from the FoodCycle app.', 403)
   try {
     await limit(RULES.upload, undefined, req.headers)
@@ -65,6 +67,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  if (await isPublicDemoMode()) return fail('Documents are unavailable in the public demo.', 403)
   const pathname = req.nextUrl.searchParams.get('pathname') ?? ''
   if (!pathname.startsWith('legal/')) return fail('Not found', 404)
 

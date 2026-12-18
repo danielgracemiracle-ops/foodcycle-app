@@ -7,7 +7,11 @@ import type { Db, Role, User } from '@/types'
 import { cn } from '@/lib/utils'
 import { isOpenDeliveryJob } from '@/lib/delivery'
 import { useCurrentUser, useDb } from '@/hooks/use-db'
+import { usePublicDemoMode } from '@/components/providers/app-providers'
 import { logout } from '@/services/auth-service'
+import { exitPublicDemo } from '@/app/actions/public-demo'
+import { refreshState } from '@/services/bridge'
+import { toast } from 'sonner'
 import { Logo } from '@/components/shared/logo'
 import { EntityAvatar } from '@/components/shared/entity-avatar'
 import { RoleGuard } from '@/components/shared/role-guard'
@@ -97,11 +101,19 @@ function SideNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
   )
 }
 
-function UserMenu({ user, base }: { user: User; base: string }) {
+function UserMenu({ user, base, isDemo }: { user: User; base: string; isDemo: boolean }) {
   const router = useRouter()
   const onLogout = async () => {
-    await logout()
-    router.replace('/login')
+    try {
+      if (isDemo) {
+        await exitPublicDemo()
+        await refreshState()
+      } else await logout()
+      router.replace('/login')
+      router.refresh()
+    } catch {
+      toast.error(isDemo ? 'Could not exit demo mode.' : 'Could not log out.')
+    }
   }
   return (
     <DropdownMenu>
@@ -137,6 +149,7 @@ function UserMenu({ user, base }: { user: User; base: string }) {
 function ShellChrome({ role, children }: { role: Role; children: React.ReactNode }) {
   const user = useCurrentUser()!
   const db = useDb()
+  const isDemo = usePublicDemoMode()
   const pathname = usePathname()
   const nav = NAV[role]
   const base = ROLE_BASE[role]
@@ -202,7 +215,7 @@ function ShellChrome({ role, children }: { role: Role; children: React.ReactNode
             <Bell className="size-5" aria-hidden="true" />
             <CountBadge count={unread} className="absolute -top-0.5 -right-0.5" />
           </Link>
-          <UserMenu user={user} base={base} />
+          <UserMenu user={user} base={base} isDemo={isDemo} />
         </header>
 
         <main className="flex-1 px-4 pt-6 pb-28 md:px-6 lg:px-10 lg:pb-12">

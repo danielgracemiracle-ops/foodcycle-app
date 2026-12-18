@@ -9,6 +9,7 @@ import { auth } from '@/lib/auth'
 import { pool } from '@/lib/db'
 import { sendNotificationEmail } from './notification-email'
 import { dbContext, type DbContext, type Sequence } from './services/mock-db'
+import { isPublicDemoMode } from './public-demo'
 
 const DAY_MS = 864e5
 const demoSeed = createSeed()
@@ -84,6 +85,21 @@ function normalize(doc: Db): Db {
   return doc
 }
 
+function createPublicDemoDb(): Db {
+  const db = normalize(createSeed())
+  db.session = {
+    userId: 'u-cust',
+    createdAt: new Date().toISOString(),
+    device: 'Public read-only demo',
+  }
+  return db
+}
+
+function runPublicDemo<T>(fn: () => Promise<T>) {
+  const ctx: DbContext = { db: createPublicDemoDb(), dirty: false, readOnly: true }
+  return dbContext.run(ctx, fn)
+}
+
 async function loadDoc(client: PoolClient, lock: boolean): Promise<Db> {
   const res = await client.query<{ doc: Db }>(`SELECT doc FROM app_state WHERE id = 1${lock ? ' FOR UPDATE' : ''}`)
   if (res.rowCount) return normalize(res.rows[0].doc)
@@ -113,6 +129,8 @@ async function attachSession(db: Db) {
 
 /** Runs a service against the shared document. Writes are serialized by the row lock. */
 export async function withAppDb<T>(fn: () => Promise<T>): Promise<T> {
+  if (await isPublicDemoMode()) return runPublicDemo(fn)
+
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -225,6 +243,8 @@ async function deliverNotifications(notifications: Notification[], db: Db) {
 
 /** Read-only snapshot with the current session attached. */
 export async function readAppDb(): Promise<Db> {
+  if (await isPublicDemoMode()) return createPublicDemoDb()
+
   const client = await pool.connect()
   try {
     const db = await loadDoc(client, false)

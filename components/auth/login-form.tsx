@@ -3,8 +3,10 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { enterPublicDemo } from '@/app/actions/public-demo'
+import { refreshState } from '@/services/bridge'
 import { DEMO_ACCOUNTS } from '@/data/seed'
 import { login, ROLE_HOME } from '@/services/auth-service'
 import { Button } from '@/components/ui/button'
@@ -55,6 +57,22 @@ export function LoginForm() {
     setEmail(acc.email)
     setPassword(acc.password)
     void authenticate(acc.email, acc.password, true)
+  }
+
+  const startPublicDemo = async () => {
+    setPending(true)
+    setPendingDemoEmail('public-demo')
+    setError('')
+    try {
+      await enterPublicDemo()
+      await refreshState()
+      router.replace(safeNext(params.get('next')) ?? ROLE_HOME.customer)
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not open the public demo.')
+      setPending(false)
+      setPendingDemoEmail('')
+    }
   }
 
   return (
@@ -112,6 +130,19 @@ export function LoginForm() {
           {pending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-secondary/50 p-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-semibold">Explore the public demo</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Browse sample customer data. Orders, payments, uploads and account changes are disabled.
+          </p>
+        </div>
+        <Button type="button" variant="outline" onClick={startPublicDemo} disabled={pending} className="h-11 rounded-full">
+          {pending && pendingDemoEmail === 'public-demo' ? <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" /> : <ArrowRight data-icon="inline-start" aria-hidden="true" />}
+          {pending && pendingDemoEmail === 'public-demo' ? 'Opening demo…' : 'Continue without an account'}
+        </Button>
+      </div>
 
       {DEMO_ACCOUNTS.length > 0 && (
         <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-secondary/50 p-4">

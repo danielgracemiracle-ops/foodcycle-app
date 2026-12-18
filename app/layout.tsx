@@ -1,5 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { isPublicDemoMode } from '@/server/public-demo'
+import { PublicDemoBanner } from '@/components/shared/public-demo-banner'
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from 'next/font/google'
 import { AppProviders } from '@/components/providers/app-providers'
 import './globals.css'
@@ -32,15 +34,20 @@ export const viewport: Viewport = {
   ],
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const demoMode = await isPublicDemoMode()
+
   return (
     <html lang="en" className="bg-background" suppressHydrationWarning>
       <body className="font-sans antialiased">
-        <AppProviders>{children}</AppProviders>
+        <AppProviders demoMode={demoMode}>
+          {demoMode && <PublicDemoBanner />}
+          {children}
+        </AppProviders>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

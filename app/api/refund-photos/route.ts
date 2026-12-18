@@ -7,6 +7,7 @@ import { readAppDb } from '@/server/runtime'
 import { sniffType } from '@/server/legal-docs'
 import { limit, RateLimitError, RULES } from '@/server/rate-limit'
 import { isRefundPhotoPath, refundPhotoPath, signRefundPhoto } from '@/server/refund-photos'
+import { isPublicDemoMode } from '@/server/public-demo'
 
 export const runtime = 'nodejs'
 
@@ -26,6 +27,7 @@ async function currentUser() {
 }
 
 export async function POST(req: NextRequest) {
+  if (await isPublicDemoMode()) return fail('Uploads are disabled in the public demo.', 403)
   if (!isSameOrigin(req)) return fail('Uploads must come from the FoodCycle app.', 403)
   const { user } = await currentUser()
   if (!user) return fail('Please log in.', 401)
@@ -72,6 +74,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  if (await isPublicDemoMode()) return fail('Photos are unavailable in the public demo.', 403)
   const pathname = req.nextUrl.searchParams.get('pathname') ?? ''
   if (!isRefundPhotoPath(pathname)) return fail('Not found', 404)
 
