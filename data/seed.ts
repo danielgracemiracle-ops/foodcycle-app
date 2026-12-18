@@ -17,15 +17,7 @@ import { calculateQualityScore, calculateGrade, ratingToScore, getEffectiveRefer
 
 export const DB_VERSION = 7
 
-const DEVELOPMENT_DEMO_ACCOUNTS = [
-  { role: 'customer', email: 'customer@foodcycle.id', password: 'password123', label: 'Customer' },
-  { role: 'restaurant', email: 'restaurant@foodcycle.id', password: 'password123', label: 'Restaurant' },
-  { role: 'institution', email: 'institution@foodcycle.id', password: 'password123', label: 'Social Institution' },
-  { role: 'courier', email: 'courier@foodcycle.id', password: 'password123', label: 'Courier' },
-  { role: 'admin', email: 'admin@foodcycle.id', password: 'password123', label: 'Admin' },
-] as const
-
-export const DEMO_ACCOUNTS = process.env.NODE_ENV === 'production' ? [] : DEVELOPMENT_DEMO_ACCOUNTS
+export { DEMO_ACCOUNTS } from '@/lib/demo-accounts'
 
 export const DEMO_COURIER: User = {
   id: 'u-courier',
