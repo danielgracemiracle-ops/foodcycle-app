@@ -165,12 +165,12 @@ function InstitutionNeedsForm({ institution }: { institution: SocialInstitution 
         <FormField label="Meals needed per day" error={error} hint="The number of people or meal portions you currently need.">
           {(field) => <Input {...field} type="number" min={1} step={1} value={mealsNeeded} onChange={(event) => setMealsNeeded(event.target.value)} inputMode="numeric" />}
         </FormField>
-        <FormField label="Donation urgency" hint="Set this to reflect the current situation, and update it when needs change.">
+        <FormField label="Urgensi donasi" hint="Shown to customers in the Urgensi Donasi section on Explore.">
           {(field) => (
             <select {...field} value={urgency} onChange={(event) => setUrgency(event.target.value as DonationUrgency)} className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
-              <option value="low">Low — needs are stable</option>
-              <option value="medium">Medium — regular support needed</option>
-              <option value="high">High — urgent food shortage</option>
+              <option value="high">Tinggi</option>
+              <option value="medium">Sedang</option>
+              <option value="low">Rendah</option>
             </select>
           )}
         </FormField>

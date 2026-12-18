@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, Building2, Check, HandHeart, SearchX, Search
 import { cn } from '@/lib/utils'
 import { ButtonLink } from '@/components/shared/button-link'
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import { useMemo, useState } from 'react'
 import type { DonationUrgency, FoodCategory } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
@@ -28,7 +29,6 @@ import { FilterPanel } from './filter-panel'
 import { distanceKm, type Coordinates } from '@/lib/geo'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const NearbyMap = dynamic(() => import('./nearby-map'), {
   ssr: false,
@@ -177,39 +177,72 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
     <div className="flex flex-col gap-6">
       <PageHeader title="Explore surplus food" description="Search by food, restaurant or category. Everything here is ready for pickup soon." />
 
-      <Card>
-        <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
+      <Card className="overflow-hidden border-primary/20 bg-accent/40 pt-0">
+        <CardHeader className="relative isolate gap-3 overflow-hidden px-6 py-8 sm:py-10">
+          <Image
+            src="/donation-urgency.png"
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 70vw, 100vw"
+            className="-z-20 object-cover object-right"
+            priority
+          />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background via-background/90 to-background/20" aria-hidden="true" />
+          <div className="flex max-w-md flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
-              <CardTitle>Urgensi Donasi</CardTitle>
+              <span className="flex size-9 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+                <AlertTriangle className="size-5" aria-hidden="true" />
+              </span>
+              <CardTitle className="text-xl">Urgensi Donasi</CardTitle>
               {urgentInstitutionCount > 0 && <Badge variant="destructive">{urgentInstitutionCount} urgent</Badge>}
             </div>
-            <CardDescription>Pilih panti untuk langsung mengirim makanan ke sana.</CardDescription>
+            <CardDescription className="text-pretty text-foreground/80">
+              Pilih panti untuk langsung mengirim makanan ke sana.
+            </CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 pt-2">
           <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">Filter tingkat kebutuhan</legend>
-            <ToggleGroup
-              value={[needFilter]}
-              onValueChange={(value) => setNeedFilter((value[0] as NeedFilter) ?? 'all')}
-              aria-label="Filter tingkat kebutuhan"
-              variant="outline"
-              size="default"
-              className="flex flex-wrap"
-            >
-              {[
-                { value: 'all', label: 'Semua', count: institutionCounts.all },
-                { value: 'high', label: 'Tinggi', count: institutionCounts.high },
-                { value: 'medium', label: 'Sedang', count: institutionCounts.medium },
-                { value: 'low', label: 'Rendah', count: institutionCounts.low },
-              ].map((option) => (
-                <ToggleGroupItem key={option.value} value={option.value} aria-label={`${option.label}: ${option.count} panti`}>
-                  {option.label} ({option.count})
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+            <div className="flex flex-wrap gap-2">
+              {([
+                { value: 'all', label: 'Semua', count: institutionCounts.all, dot: 'bg-primary' },
+                { value: 'high', label: 'Tinggi', count: institutionCounts.high, dot: 'bg-destructive' },
+                { value: 'medium', label: 'Sedang', count: institutionCounts.medium, dot: 'bg-warning' },
+                { value: 'low', label: 'Rendah', count: institutionCounts.low, dot: 'bg-muted-foreground' },
+              ] as const).map((option) => {
+                const active = needFilter === option.value
+                const empty = option.count === 0
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setNeedFilter(option.value)}
+                    aria-pressed={active}
+                    disabled={empty && !active}
+                    className={cn(
+                      'flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                        : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent',
+                    )}
+                  >
+                    {option.value !== 'all' && (
+                      <span className={cn('size-2 rounded-full', active ? 'bg-primary-foreground' : option.dot)} aria-hidden="true" />
+                    )}
+                    {option.label}
+                    <span
+                      className={cn(
+                        'min-w-5 rounded-full px-1.5 text-xs tabular-nums',
+                        active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      {option.count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </fieldset>
           {visibleInstitutions.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -222,7 +255,7 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
                       onClick={() => chooseInstitution(institution.id)}
                       aria-pressed={selected}
                       className={cn(
-                        'group flex h-full w-full flex-col gap-3 rounded-xl border bg-background p-4 text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                        'group flex h-full w-full flex-col gap-3 rounded-xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                         selected && 'border-primary bg-accent/50',
                       )}
                     >
