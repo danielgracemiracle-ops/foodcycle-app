@@ -1,12 +1,14 @@
 'use client'
 
-import { AlertTriangle, Building2, SearchX, Search, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Building2, Check, HandHeart, SearchX, Search, SlidersHorizontal, X, MapPin, LocateFixed } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { ButtonLink } from '@/components/shared/button-link'
 import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 import type { DonationUrgency, FoodCategory } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { getRecommendations } from '@/lib/recommendation'
-import { marketplaceFoods } from '@/lib/selectors'
+import { cartLines, marketplaceFoods } from '@/lib/selectors'
 import {
   activeFilterCount,
   applyFilters,
@@ -34,6 +36,12 @@ const NearbyMap = dynamic(() => import('./nearby-map'), {
 })
 
 const URGENCY_ORDER: Record<DonationUrgency, number> = { high: 0, medium: 1, low: 2 }
+const URGENCY_LABEL: Record<DonationUrgency, string> = { high: 'Tinggi', medium: 'Sedang', low: 'Rendah' }
+const URGENCY_STYLE: Record<DonationUrgency, string> = {
+  high: 'bg-destructive/10 text-destructive',
+  medium: 'bg-warning/15 text-foreground',
+  low: 'bg-muted text-muted-foreground',
+}
 type NeedFilter = 'all' | DonationUrgency
 
 export interface ExploreInitial {
@@ -89,6 +97,14 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
     [institutionsWithNeeds],
   )
   const urgentInstitutionCount = institutionCounts.high
+  const [selectedInstitutionId, setSelectedInstitutionId] = useState<string>()
+  const selectedInstitution = institutionsWithNeeds.find((institution) => institution.id === selectedInstitutionId)
+  const cartCount = user ? cartLines(db, user.id).length : 0
+  const chooseInstitution = (id: string) => {
+    if (selectedInstitutionId === id) return setSelectedInstitutionId(undefined)
+    setSelectedInstitutionId(id)
+    setFilters((current) => ({ ...current, donation: true }))
+  }
   const locatedRestaurantCount = useMemo(
     () => db.restaurants.filter((restaurant) => restaurant.verification === 'approved' && Number.isFinite(restaurant.latitude) && Number.isFinite(restaurant.longitude)).length,
     [db.restaurants],
@@ -161,28 +177,20 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
     <div className="flex flex-col gap-6">
       <PageHeader title="Explore surplus food" description="Search by food, restaurant or category. Everything here is ready for pickup soon." />
 
-      <Card className="border-destructive/20 bg-destructive/5">
-        <CardHeader className="gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <Card>
+        <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
               <CardTitle>Urgensi Donasi</CardTitle>
-              <Badge variant="destructive">{urgentInstitutionCount} tempat urgent</Badge>
+              {urgentInstitutionCount > 0 && <Badge variant="destructive">{urgentInstitutionCount} urgent</Badge>}
             </div>
-            <CardDescription>Panti terverifikasi yang menerima donasi, diurutkan dari kebutuhan tinggi hingga rendah.</CardDescription>
+            <CardDescription>Pilih panti untuk langsung mengirim makanan ke sana.</CardDescription>
           </div>
-          <Button
-            variant="outline"
-            className="shrink-0"
-            aria-pressed={filters.donation}
-            onClick={() => setFilters((current) => ({ ...current, donation: !current.donation }))}
-          >
-            {filters.donation ? 'Tampilkan semua makanan' : 'Lihat makanan untuk donasi'}
-          </Button>
         </CardHeader>
-        <CardContent>
-          <fieldset className="mb-4 flex flex-col gap-2">
-            <legend className="text-sm font-medium">Filter tingkat kebutuhan</legend>
+        <CardContent className="flex flex-col gap-4">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="sr-only">Filter tingkat kebutuhan</legend>
             <ToggleGroup
               value={[needFilter]}
               onValueChange={(value) => setNeedFilter((value[0] as NeedFilter) ?? 'all')}
@@ -202,35 +210,75 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
-            <p className="text-xs text-muted-foreground" aria-live="polite">
-              Menampilkan {visibleInstitutions.length} dari {institutionsWithNeeds.length} panti.
-            </p>
           </fieldset>
           {visibleInstitutions.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleInstitutions.map((institution) => (
-                <li key={institution.id}>
-                  <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-semibold leading-snug">{institution.name}</h3>
-                      <Badge variant={institution.donationUrgency === 'high' ? 'destructive' : institution.donationUrgency === 'medium' ? 'secondary' : 'outline'}>
-                        {institution.donationUrgency === 'high' ? 'Kebutuhan tinggi' : institution.donationUrgency === 'medium' ? 'Kebutuhan sedang' : 'Kebutuhan rendah'}
-                      </Badge>
-                    </div>
-                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                      {institution.city}
-                    </p>
-                    <p className="flex items-center gap-1.5 text-sm font-medium">
-                      <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      Membutuhkan {institution.mealsNeeded.toLocaleString('id-ID')} porsi makanan
-                    </p>
-                  </div>
-                </li>
-              ))}
+              {visibleInstitutions.map((institution) => {
+                const selected = selectedInstitutionId === institution.id
+                return (
+                  <li key={institution.id}>
+                    <button
+                      type="button"
+                      onClick={() => chooseInstitution(institution.id)}
+                      aria-pressed={selected}
+                      className={cn(
+                        'group flex h-full w-full flex-col gap-3 rounded-xl border bg-background p-4 text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                        selected && 'border-primary bg-accent/50',
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="min-w-0 font-semibold leading-snug text-pretty">{institution.name}</h3>
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+                            URGENCY_STYLE[institution.donationUrgency],
+                          )}
+                        >
+                          {URGENCY_LABEL[institution.donationUrgency]}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-1.5 text-sm">
+                        <p className="flex items-center gap-1.5 text-muted-foreground">
+                          <MapPin className="size-4 shrink-0" aria-hidden="true" />
+                          {institution.city}
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                          <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          <span><span className="font-semibold tabular-nums">{institution.mealsNeeded.toLocaleString('id-ID')}</span> porsi dibutuhkan</span>
+                        </p>
+                      </div>
+                      <span className="mt-auto flex items-center gap-1.5 text-sm font-medium text-primary">
+                        {selected ? <Check className="size-4" aria-hidden="true" /> : <HandHeart className="size-4" aria-hidden="true" />}
+                        {selected ? 'Tujuan donasi dipilih' : 'Kirim makanan ke sini'}
+                        {!selected && <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           ) : (
-            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Tidak ada panti dengan tingkat kebutuhan ini.</p>
+            <p className="rounded-xl border p-4 text-sm text-muted-foreground">Tidak ada panti dengan tingkat kebutuhan ini.</p>
+          )}
+          {selectedInstitution && (
+            <div role="status" className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-accent/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm">
+                Donasi untuk <span className="font-semibold">{selectedInstitution.name}</span>.{' '}
+                {cartCount > 0
+                  ? `${cartCount} item di keranjang siap dikirim.`
+                  : 'Tambahkan makanan dari daftar di bawah ke keranjang.'}
+              </p>
+              <div className="flex shrink-0 gap-2">
+                <Button variant="ghost" onClick={() => setSelectedInstitutionId(undefined)}>Batal</Button>
+                {cartCount > 0 ? (
+                  <ButtonLink href={`/checkout?type=donation&institution=${encodeURIComponent(selectedInstitution.id)}`}>
+                    Lanjut kirim donasi
+                  </ButtonLink>
+                ) : (
+                  <Button disabled>Lanjut kirim donasi</Button>
+                )}
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>

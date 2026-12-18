@@ -20,14 +20,14 @@ import { SummaryLines, SummaryTotals } from './order-summary'
 
 const MESSAGE_MAX = 200
 
-export function CheckoutView({ initialType }: { initialType: OrderType }) {
+export function CheckoutView({ initialType, initialInstitutionId }: { initialType: OrderType; initialInstitutionId?: string }) {
   const db = useDb()
   const user = useCurrentUser()
   const hydrated = useHydrated()
   const router = useRouter()
   const saved = user ? db.checkoutDrafts[user.id] : undefined
-  const [type, setType] = useState<OrderType>(saved?.type ?? initialType)
-  const [institutionId, setInstitutionId] = useState<string | undefined>(saved?.institutionId)
+  const [type, setType] = useState<OrderType>(initialInstitutionId ? 'donation' : saved?.type ?? initialType)
+  const [institutionId, setInstitutionId] = useState<string | undefined>(initialInstitutionId ?? saved?.institutionId)
   const [message, setMessage] = useState(saved?.message ?? '')
   const [fulfillment, setFulfillment] = useState<'pickup' | 'delivery'>(saved?.deliveryAddress ? 'delivery' : 'pickup')
   const [address, setAddress] = useState<DeliveryAddress | undefined>(saved?.deliveryAddress)
