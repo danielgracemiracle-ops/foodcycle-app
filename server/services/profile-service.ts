@@ -1,4 +1,5 @@
-import type { EmergencyType, Restaurant, SocialInstitution, User, UserPreferences } from '@/types'
+import type { Db, DeliveryAddress, EmergencyType, Restaurant, SocialInstitution, User, UserPreferences } from '@/types'
+import { cleanDeliveryAddress, validateDeliveryAddress } from '@/lib/delivery'
 import { computeDonationUrgency, EMERGENCY_LABEL, hasEmergency } from '@/lib/urgency'
 import { commit } from './mock-db'
 import { delay, notify, requireUser, ServiceError } from './utils'
@@ -40,25 +41,51 @@ export async function updateProfile(input: Pick<User, 'name' | 'phone' | 'locati
   })
 }
 
-export async function updatePreferences(patch: Partial<Omit<UserPreferences, 'userId'>>) {
+function ensurePreferences(d: Db, userId: string): UserPreferences {
+  let prefs = d.preferences.find((p) => p.userId === userId)
+  if (!prefs) {
+    prefs = {
+      userId,
+      favoriteCategories: [],
+      priceRange: [5000, 50000],
+      maxDistance: 5,
+      preferredPickupTime: 'any',
+      notifications: {},
+      privacy: { showProfile: true, shareImpact: true, twoFactor: false },
+    }
+    d.preferences.push(prefs)
+  }
+  return prefs
+}
+
+export async function updatePreferences(patch: Partial<Omit<UserPreferences, 'userId' | 'homeAddress'>>) {
   await delay(350)
   const user = requireUser()
+  if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) throw new ServiceError('Invalid preferences update.')
+  if ('userId' in patch || 'homeAddress' in patch) throw new ServiceError('This preference cannot be changed here.')
   if (patch.priceRange && patch.priceRange[0] > patch.priceRange[1]) throw new ServiceError('Minimum price must be below maximum price.')
   commit((d) => {
-    let prefs = d.preferences.find((p) => p.userId === user.id)
-    if (!prefs) {
-      prefs = {
-        userId: user.id,
-        favoriteCategories: [],
-        priceRange: [5000, 50000],
-        maxDistance: 5,
-        preferredPickupTime: 'any',
-        notifications: {},
-        privacy: { showProfile: true, shareImpact: true, twoFactor: false },
-      }
-      d.preferences.push(prefs)
-    }
-    Object.assign(prefs, patch)
+    Object.assign(ensurePreferences(d, user.id), patch)
+  })
+}
+
+export async function saveHomeAddress(input: DeliveryAddress) {
+  await delay(350)
+  const user = requireUser('customer')
+  const invalid = validateDeliveryAddress(input)
+  if (invalid) throw new ServiceError(invalid)
+  const address = cleanDeliveryAddress(input)
+  commit((d) => {
+    ensurePreferences(d, user.id).homeAddress = address
+  })
+}
+
+export async function clearHomeAddress() {
+  await delay(250)
+  const user = requireUser('customer')
+  commit((d) => {
+    const prefs = d.preferences.find((p) => p.userId === user.id)
+    if (prefs) delete prefs.homeAddress
   })
 }
 

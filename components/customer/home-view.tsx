@@ -10,6 +10,7 @@ import { getRecommendations } from '@/lib/recommendation'
 import { greeting, marketplaceFoods, userImpact } from '@/lib/selectors'
 import { FoodRail } from '@/components/food/food-rail'
 import { ButtonLink } from '@/components/shared/button-link'
+import { HomeAddressCard } from './home-address-card'
 
 export function HomeView() {
   const db = useDb()
@@ -36,6 +37,7 @@ export function HomeView() {
       donation: foods.filter((f) => f.donationAvailable).slice(0, 4),
       recent: [...foods].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4),
       impact: userImpact(db, user.id),
+      homeAddress: preferences?.homeAddress,
     }
   }, [db, user])
 
@@ -84,6 +86,8 @@ export function HomeView() {
           ))}
         </ul>
       </section>
+
+      <HomeAddressCard user={user} saved={data.homeAddress} />
 
       <FoodRail title="Recommended For You" description="Picked from your tastes, budget and location" icon={Sparkles} items={data.recommended.slice(0, 4)} href="/explore?sort=recommended" />
 

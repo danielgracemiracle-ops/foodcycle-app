@@ -31,7 +31,8 @@ export function CheckoutView({ initialType, initialInstitutionId }: { initialTyp
   const [institutionId, setInstitutionId] = useState<string | undefined>(initialInstitutionId ?? saved?.institutionId)
   const [message, setMessage] = useState(saved?.message ?? '')
   const [fulfillment, setFulfillment] = useState<'pickup' | 'delivery'>(saved?.deliveryAddress ? 'delivery' : 'pickup')
-  const [address, setAddress] = useState<DeliveryAddress | undefined>(saved?.deliveryAddress)
+  const homeAddress = user ? db.preferences.find((p) => p.userId === user.id)?.homeAddress : undefined
+  const [address, setAddress] = useState<DeliveryAddress | undefined>(saved?.deliveryAddress ?? homeAddress)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string>()
 
