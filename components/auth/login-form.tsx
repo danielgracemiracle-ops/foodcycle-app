@@ -23,7 +23,24 @@ export function LoginForm() {
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [pendingDemoEmail, setPendingDemoEmail] = useState('')
   const emailVerified = params.get('verified') === '1'
+
+  const authenticate = async (loginEmail: string, loginPassword: string, demoLogin = false) => {
+    setPending(true)
+    setPendingDemoEmail(demoLogin ? loginEmail : '')
+    setError('')
+    try {
+      const user = await login(loginEmail, loginPassword)
+      toast.success(`Welcome back, ${user.name.split(' ')[0]}!`)
+      const next = safeNext(params.get('next'))
+      router.replace(next ?? ROLE_HOME[user.role])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed.')
+      setPending(false)
+      setPendingDemoEmail('')
+    }
+  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -31,23 +48,13 @@ export function LoginForm() {
       setError('Please enter your email and password.')
       return
     }
-    setPending(true)
-    setError('')
-    try {
-      const user = await login(email, password)
-      toast.success(`Welcome back, ${user.name.split(' ')[0]}!`)
-      const next = safeNext(params.get('next'))
-      router.replace(next ?? ROLE_HOME[user.role])
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed.')
-      setPending(false)
-    }
+    await authenticate(email, password)
   }
 
-  const fillDemo = (acc: (typeof DEMO_ACCOUNTS)[number]) => {
+  const loginDemo = (acc: (typeof DEMO_ACCOUNTS)[number]) => {
     setEmail(acc.email)
     setPassword(acc.password)
-    setError('')
+    void authenticate(acc.email, acc.password, true)
   }
 
   return (
@@ -114,9 +121,9 @@ export function LoginForm() {
           </p>
           <div className="grid grid-cols-2 gap-2">
             {DEMO_ACCOUNTS.map((acc) => (
-              <Button key={acc.email} type="button" variant="outline" onClick={() => fillDemo(acc)} className="h-auto justify-start rounded-xl py-2 text-left">
+              <Button key={acc.email} type="button" variant="outline" onClick={() => loginDemo(acc)} disabled={pending} className="h-auto justify-start rounded-xl py-2 text-left">
                 <span className="flex flex-col">
-                  <span className="text-sm font-semibold">{acc.label}</span>
+                  <span className="text-sm font-semibold">{pendingDemoEmail === acc.email ? 'Logging in…' : acc.label}</span>
                   <span className="truncate text-[11px] font-normal text-muted-foreground">{acc.email}</span>
                 </span>
               </Button>
