@@ -1,7 +1,7 @@
 import type { EmergencyType, Restaurant, SocialInstitution, User, UserPreferences } from '@/types'
-import { computeDonationUrgency } from '@/lib/urgency'
+import { computeDonationUrgency, EMERGENCY_LABEL, hasEmergency } from '@/lib/urgency'
 import { commit } from './mock-db'
-import { delay, requireUser, ServiceError } from './utils'
+import { delay, notify, requireUser, ServiceError } from './utils'
 
 const PHONE_RE = /^[+\d][\d\s-]{6,}$/
 const EMERGENCY_TYPES: EmergencyType[] = ['none', 'bencana', 'musibah', 'lonjakan']
@@ -90,9 +90,19 @@ export async function updateInstitution(patch: Partial<Omit<SocialInstitution, '
   commit((d) => {
     const i = d.institutions.find((x) => x.id === user.institutionId)
     if (!i) throw new ServiceError('Institution not found.')
+    const previousEmergency = i.emergencyType ?? 'none'
     Object.assign(i, patch)
     if (i.emergencyType === 'none') i.emergencyNote = undefined
     else if (i.emergencyNote) i.emergencyNote = i.emergencyNote.trim()
     i.donationUrgency = computeDonationUrgency(i)
+
+    const emergency = i.emergencyType ?? 'none'
+    if (hasEmergency(i) && emergency !== previousEmergency && i.acceptingDonations !== false) {
+      const detail = i.emergencyNote ? ` ${i.emergencyNote}` : ''
+      const message = `${i.name} (${i.city}) membutuhkan ${i.mealsNeeded} porsi makanan.${detail} Kirim makanan ke sana sekarang.`
+      for (const customer of d.users.filter((u) => u.role === 'customer' && u.status !== 'suspended')) {
+        notify(d, customer.id, 'donation', `${EMERGENCY_LABEL[emergency]}: ${i.name} butuh bantuan`, message, '/explore')
+      }
+    }
   })
 }
