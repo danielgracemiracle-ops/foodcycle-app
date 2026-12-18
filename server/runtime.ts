@@ -12,8 +12,13 @@ import { dbContext, type DbContext, type Sequence } from './services/mock-db'
 import { isPublicDemoMode } from './public-demo'
 
 const DAY_MS = 864e5
-const demoSeed = createSeed()
+const demoSeedCreatedAt = Date.now()
+const demoSeed = createSeed(demoSeedCreatedAt)
 const demoFoodIds = new Set(demoSeed.foods.map((food) => food.id))
+/** How long before "now" each demo food was prepared, so grades A–E stay spread out across days. */
+const demoFoodAgeMs = new Map(
+  demoSeed.foods.map((food) => [food.id, demoSeedCreatedAt - new Date(food.preparedAt ?? food.createdAt).getTime()]),
+)
 const demoRestaurantLocations = new Map<string, { latitude: number; longitude: number }>()
 for (const { id, latitude, longitude } of demoSeed.restaurants) {
   if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
@@ -63,12 +68,13 @@ function addDemoRestaurantLocations(doc: Db) {
 function refreshDemoFoods(doc: Db, now = Date.now()) {
   for (const food of doc.foods) {
     if (!demoFoodIds.has(food.id)) continue
+    const ageMs = demoFoodAgeMs.get(food.id)
+    if (ageMs !== undefined) food.preparedAt = new Date(now - ageMs).toISOString()
     const end = new Date(food.pickupEnd).getTime()
     if (end > now) continue
     const shift = Math.ceil((now - end) / DAY_MS) * DAY_MS
     food.pickupStart = new Date(new Date(food.pickupStart).getTime() + shift).toISOString()
     food.pickupEnd = new Date(end + shift).toISOString()
-    if (food.preparedAt) food.preparedAt = new Date(new Date(food.preparedAt).getTime() + shift).toISOString()
   }
 }
 
