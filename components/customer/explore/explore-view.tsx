@@ -29,7 +29,6 @@ import { FilterPanel } from './filter-panel'
 import { distanceKm, type Coordinates } from '@/lib/geo'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const NearbyMap = dynamic(() => import('./nearby-map'), {
   ssr: false,
@@ -205,25 +204,45 @@ export function ExploreView({ initial }: { initial: ExploreInitial }) {
         <CardContent className="flex flex-col gap-4 pt-2">
           <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">Filter tingkat kebutuhan</legend>
-            <ToggleGroup
-              value={[needFilter]}
-              onValueChange={(value) => setNeedFilter((value[0] as NeedFilter) ?? 'all')}
-              aria-label="Filter tingkat kebutuhan"
-              variant="outline"
-              size="default"
-              className="flex flex-wrap"
-            >
-              {[
-                { value: 'all', label: 'Semua', count: institutionCounts.all },
-                { value: 'high', label: 'Tinggi', count: institutionCounts.high },
-                { value: 'medium', label: 'Sedang', count: institutionCounts.medium },
-                { value: 'low', label: 'Rendah', count: institutionCounts.low },
-              ].map((option) => (
-                <ToggleGroupItem key={option.value} value={option.value} aria-label={`${option.label}: ${option.count} panti`}>
-                  {option.label} ({option.count})
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+            <div className="flex flex-wrap gap-2">
+              {([
+                { value: 'all', label: 'Semua', count: institutionCounts.all, dot: 'bg-primary' },
+                { value: 'high', label: 'Tinggi', count: institutionCounts.high, dot: 'bg-destructive' },
+                { value: 'medium', label: 'Sedang', count: institutionCounts.medium, dot: 'bg-warning' },
+                { value: 'low', label: 'Rendah', count: institutionCounts.low, dot: 'bg-muted-foreground' },
+              ] as const).map((option) => {
+                const active = needFilter === option.value
+                const empty = option.count === 0
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setNeedFilter(option.value)}
+                    aria-pressed={active}
+                    disabled={empty && !active}
+                    className={cn(
+                      'flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                        : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent',
+                    )}
+                  >
+                    {option.value !== 'all' && (
+                      <span className={cn('size-2 rounded-full', active ? 'bg-primary-foreground' : option.dot)} aria-hidden="true" />
+                    )}
+                    {option.label}
+                    <span
+                      className={cn(
+                        'min-w-5 rounded-full px-1.5 text-xs tabular-nums',
+                        active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      {option.count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </fieldset>
           {visibleInstitutions.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
