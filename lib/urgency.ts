@@ -22,3 +22,20 @@ export function computeDonationUrgency(institution: UrgencyInput): DonationUrgen
   if (institution.mealsNeeded >= MEDIUM_PORTION_THRESHOLD) return 'medium'
   return 'low'
 }
+
+export const URGENCY_LABEL: Record<DonationUrgency, string> = {
+  high: 'Tinggi',
+  medium: 'Sedang',
+  low: 'Rendah',
+}
+
+const URGENCY_RANK: Record<DonationUrgency, number> = { high: 0, medium: 1, low: 2 }
+
+export function sortByUrgency<T extends UrgencyInput>(institutions: T[]): T[] {
+  return [...institutions].sort(
+    (a, b) =>
+      URGENCY_RANK[computeDonationUrgency(a)] - URGENCY_RANK[computeDonationUrgency(b)] ||
+      Number(hasEmergency(b)) - Number(hasEmergency(a)) ||
+      b.mealsNeeded - a.mealsNeeded,
+  )
+}
