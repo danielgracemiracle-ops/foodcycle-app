@@ -7,7 +7,6 @@ import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { enterPublicDemo } from '@/app/actions/public-demo'
 import { refreshState } from '@/services/bridge'
-import { DEMO_ACCOUNTS } from '@/data/seed'
 import { login, ROLE_HOME } from '@/services/auth-service'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,9 +27,9 @@ export function LoginForm() {
   const [pendingDemoEmail, setPendingDemoEmail] = useState('')
   const emailVerified = params.get('verified') === '1'
 
-  const authenticate = async (loginEmail: string, loginPassword: string, demoLogin = false) => {
+  const authenticate = async (loginEmail: string, loginPassword: string) => {
     setPending(true)
-    setPendingDemoEmail(demoLogin ? loginEmail : '')
+    setPendingDemoEmail('')
     setError('')
     try {
       const user = await login(loginEmail, loginPassword)
@@ -51,12 +50,6 @@ export function LoginForm() {
       return
     }
     await authenticate(email, password)
-  }
-
-  const loginDemo = (acc: (typeof DEMO_ACCOUNTS)[number]) => {
-    setEmail(acc.email)
-    setPassword(acc.password)
-    void authenticate(acc.email, acc.password, true)
   }
 
   const startPublicDemo = async () => {
@@ -143,25 +136,6 @@ export function LoginForm() {
           {pending && pendingDemoEmail === 'public-demo' ? 'Opening demo…' : 'Continue without an account'}
         </Button>
       </div>
-
-      {DEMO_ACCOUNTS.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-secondary/50 p-4">
-          <p className="text-sm font-semibold">Demo accounts</p>
-          <p className="text-xs text-muted-foreground">
-            Password for all: <code className="font-mono">password123</code>
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <Button key={acc.email} type="button" variant="outline" onClick={() => loginDemo(acc)} disabled={pending} className="h-auto justify-start rounded-xl py-2 text-left">
-                <span className="flex flex-col">
-                  <span className="text-sm font-semibold">{pendingDemoEmail === acc.email ? 'Logging in…' : acc.label}</span>
-                  <span className="truncate text-[11px] font-normal text-muted-foreground">{acc.email}</span>
-                </span>
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
 
       <p className="text-center text-sm text-muted-foreground">
         New to FoodCycle?{' '}
