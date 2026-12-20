@@ -237,7 +237,9 @@ export async function confirmPayment(merchantOrderId: string): Promise<{ status:
   return fulfillPayment(merchantOrderId, check)
 }
 
-const isDuitkuSandbox = () => process.env.NODE_ENV !== 'production' && process.env.DUITKU_ENV === 'sandbox'
+// Mirrors the endpoint choice in server/duitku.ts: while payments go to Duitku's sandbox no real
+// money moves, so the shortcut is offered; setting DUITKU_ENV=production removes it everywhere.
+const isDuitkuSandbox = () => process.env.DUITKU_ENV !== 'production'
 
 export async function isSandboxPayment() {
   return isDuitkuSandbox()
@@ -245,7 +247,7 @@ export async function isSandboxPayment() {
 
 /**
  * Sandbox-only shortcut: marks the customer's own pending payment as paid without visiting
- * Duitku. Available only outside production with DUITKU_ENV explicitly set to sandbox.
+ * Duitku. Disabled once DUITKU_ENV is set to production.
  */
 export async function simulateSandboxPayment(merchantOrderId: string): Promise<{ status: 'paid' | 'pending' | 'failed' | 'unfulfilled'; orderIds: string[] }> {
   if (!isDuitkuSandbox()) throw new ServiceError('Simulated payments are only available in sandbox mode.')

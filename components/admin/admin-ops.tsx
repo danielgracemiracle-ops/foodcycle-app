@@ -22,7 +22,7 @@ const Loading = () => <div className="h-96 animate-pulse rounded-3xl bg-muted" /
 
 export function AdminReportsView() {
   const hydrated = useHydrated()
-  const { db, paid, gmv, fee, meals, wasteKg } = usePlatformStats()
+  const { db, paid, gmv, fee, meals } = usePlatformStats()
   if (!hydrated) return <Loading />
 
   const byRestaurant = db.restaurants
@@ -54,7 +54,7 @@ export function AdminReportsView() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Reports"
-        description="Platform performance and environmental impact."
+        description="Platform performance across restaurants."
         actions={
           <Button variant="outline" onClick={exportCsv}>
             <Download data-icon="inline-start" />
@@ -62,11 +62,10 @@ export function AdminReportsView() {
           </Button>
         }
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard label="GMV" value={formatRupiah(gmv)} />
         <StatCard label="Platform fees" value={formatRupiah(fee)} hint={`${db.systemSettings.platformFeePercent}% of GMV`} />
-        <StatCard label="Pax rescued" value={meals} />
-        <StatCard label="CO2e avoided" value={`${(wasteKg * 2.5).toFixed(1)} kg`} />
+        <StatCard label="Pax sold" value={meals} />
       </div>
       <Panel title="Performance by restaurant">
         <Table>

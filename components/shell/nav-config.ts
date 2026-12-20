@@ -62,7 +62,6 @@ const restaurantPrimary: NavItem[] = [
   { href: '/restaurant/orders', label: 'Orders', icon: ClipboardList, badge: 'pendingOrders' },
   { href: '/restaurant/sales', label: 'Sales', icon: BarChart3 },
   { href: '/restaurant/reviews', label: 'Reviews', icon: Star },
-  { href: '/restaurant/impact', label: 'Impact', icon: Leaf },
   { href: '/restaurant/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
   { href: '/restaurant/profile', label: 'Profile', icon: Store },
   { href: '/restaurant/settings', label: 'Settings', icon: Settings },
