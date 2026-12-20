@@ -184,7 +184,9 @@ export function SettingsView() {
 
       <Panel title="Privacy & security">
         <div className="flex flex-col divide-y">
-          {(Object.keys(PRIVACY_LABELS) as (keyof typeof privacy)[]).map((key) => (
+          {(Object.keys(PRIVACY_LABELS) as (keyof typeof privacy)[])
+            .filter((key) => key !== 'shareImpact' || user.role === 'customer')
+            .map((key) => (
             <ToggleRow
               key={key}
               id={`privacy-${key}`}
