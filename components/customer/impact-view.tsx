@@ -1,28 +1,17 @@
 'use client'
 
 import { Award, HandHeart, MapPin, Utensils } from 'lucide-react'
-import type { Donation, FoodCategory, FoodGrade } from '@/types'
+import type { FoodCategory, FoodGrade } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
+import { donationImpact, isDeliveredDonation } from '@/lib/donation-impact'
 import { formatDate, formatRupiah } from '@/lib/format'
 import { PageHeader, Panel, StatCard } from '@/components/shared/page'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { Progress } from '@/components/ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-const URGENCY_WEIGHT: Record<NonNullable<Donation['urgencyAtDonation']>, number> = {
-  low: 1,
-  medium: 2,
-  high: 3,
-}
 const MILESTONES = [10, 25, 50, 100, 250]
 const GRADE_ORDER: FoodGrade[] = ['A', 'B', 'C', 'D', 'E', 'Expired']
-
-function contributionPoints(donation: Donation, currentUrgency?: Donation['urgencyAtDonation'], currentNeed?: number) {
-  const urgency = donation.urgencyAtDonation ?? currentUrgency ?? 'medium'
-  const mealsNeeded = donation.needAtDonation ?? currentNeed ?? 20
-  const needWeight = Math.min(3, Math.max(1, mealsNeeded / 20))
-  return donation.quantity * URGENCY_WEIGHT[urgency] * needWeight
-}
 
 function Loading() {
   return <div className="h-96 animate-pulse rounded-3xl bg-muted" />
@@ -39,12 +28,8 @@ export function ImpactView() {
   const donations = db.donations
     .filter((donation) => donation.donorId === user.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const deliveredDonations = donations.filter((donation) => donation.status === 'Delivered' || donation.status === 'Received')
-  const points = deliveredDonations.reduce((sum, donation) => {
-    const institution = institutions.get(donation.institutionId)
-    return sum + contributionPoints(donation, institution?.donationUrgency, institution?.mealsNeeded)
-  }, 0)
-  const deliveredMeals = deliveredDonations.reduce((sum, donation) => sum + donation.quantity, 0)
+  const deliveredDonations = donations.filter(isDeliveredDonation)
+  const { points, deliveredMeals } = donationImpact(db, user.id)
   const donationOrderIds = new Set(deliveredDonations.map((donation) => donation.orderId))
   const completedOrders = db.orders.filter((order) =>
     order.customerId === user.id && (order.type === 'self' ? order.status === 'Completed' : donationOrderIds.has(order.id)),

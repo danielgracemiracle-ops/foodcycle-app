@@ -1,13 +1,14 @@
 'use client'
 
-import { Clock, Flame, HandHeart, Leaf, MapPin, Search, Sparkles, UtensilsCrossed } from 'lucide-react'
+import { Award, Clock, Flame, HandHeart, MapPin, Search, Sparkles, UtensilsCrossed } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { FOOD_CATEGORIES } from '@/types'
 import { useCurrentUser, useDb } from '@/hooks/use-db'
 import { getRecommendations } from '@/lib/recommendation'
-import { greeting, marketplaceFoods, userImpact } from '@/lib/selectors'
+import { donationImpact } from '@/lib/donation-impact'
+import { greeting, marketplaceFoods } from '@/lib/selectors'
 import { FoodRail } from '@/components/food/food-rail'
 import { ButtonLink } from '@/components/shared/button-link'
 import { HomeAddressCard } from './home-address-card'
@@ -36,7 +37,7 @@ export function HomeView() {
       popular: [...foods].sort((a, b) => b.soldCount - a.soldCount).slice(0, 4),
       donation: foods.filter((f) => f.donationAvailable).slice(0, 4),
       recent: [...foods].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4),
-      impact: userImpact(db, user.id),
+      impact: donationImpact(db, user.id),
       homeAddress: preferences?.homeAddress,
     }
   }, [db, user])
@@ -91,7 +92,7 @@ export function HomeView() {
 
       <FoodRail title="Recommended For You" description="Picked from your tastes, budget and location" icon={Sparkles} items={data.recommended.slice(0, 4)} href="/explore?sort=recommended" />
 
-      <ImpactStrip meals={data.impact.meals} donations={data.impact.donations} wasteKg={data.impact.wasteKg} />
+      <ImpactStrip points={data.impact.points} meals={data.impact.deliveredMeals} donations={data.impact.deliveredCount} />
 
       <FoodRail title="Near You" description="Shortest walk to pickup" icon={MapPin} items={data.near.map((food) => ({ food }))} href="/explore?sort=distance" />
       <FoodRail title="Popular Surplus Food" description="What the neighbourhood is rescuing" icon={Flame} items={data.popular.map((food) => ({ food }))} href="/explore?sort=rating" />
@@ -101,17 +102,17 @@ export function HomeView() {
   )
 }
 
-function ImpactStrip({ meals, donations, wasteKg }: { meals: number; donations: number; wasteKg: number }) {
+function ImpactStrip({ points, meals, donations }: { points: number; meals: number; donations: number }) {
   const stats = [
-    { icon: UtensilsCrossed, label: 'Pax Saved', value: meals.toLocaleString('id-ID') },
-    { icon: HandHeart, label: 'Donations', value: donations.toLocaleString('id-ID') },
-    { icon: Leaf, label: 'Food Waste Prevented', value: `${wasteKg.toLocaleString('id-ID', { maximumFractionDigits: 1 })} kg` },
+    { icon: Award, label: 'Poin kontribusi', value: points.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) },
+    { icon: UtensilsCrossed, label: 'Porsi tersalurkan', value: meals.toLocaleString('id-ID') },
+    { icon: HandHeart, label: 'Donasi tersalurkan', value: donations.toLocaleString('id-ID') },
   ]
   return (
     <section aria-labelledby="impact-heading" className="flex flex-col gap-4 rounded-3xl border bg-card p-5 md:flex-row md:items-center md:justify-between md:p-6">
       <div className="flex flex-col gap-1">
-        <h2 id="impact-heading" className="text-lg font-bold">Your Impact</h2>
-        <p className="text-sm text-muted-foreground">Every rescued meal counts.</p>
+        <h2 id="impact-heading" className="text-lg font-bold">Dampak Donasi</h2>
+        <p className="text-sm text-muted-foreground">Dihitung dari donasi yang sudah sampai ke penerima.</p>
       </div>
       <dl className="grid grid-cols-3 gap-3 md:flex md:gap-8">
         {stats.map((s) => (
