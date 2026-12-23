@@ -6,8 +6,8 @@ import { HandHeart, ShoppingBag, Undo2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const TABS = [
-  { href: '/orders', label: 'Pesanan', icon: ShoppingBag },
-  { href: '/donations', label: 'Donasi & Dampak', icon: HandHeart },
+  { href: '/orders', label: 'Orders', icon: ShoppingBag },
+  { href: '/donations', label: 'Donations & Impact', icon: HandHeart },
   { href: '/refunds', label: 'Refund', icon: Undo2 },
 ]
 
@@ -15,7 +15,7 @@ export function ActivityTabs() {
   const pathname = usePathname()
 
   return (
-    <nav aria-label="Transaksi" className="-mx-1 overflow-x-auto">
+    <nav aria-label="Transactions & Impact" className="-mx-1 overflow-x-auto">
       <ul className="flex min-w-max gap-1 rounded-xl bg-muted p-1">
         {TABS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`)
