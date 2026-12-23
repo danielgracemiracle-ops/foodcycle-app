@@ -104,7 +104,7 @@ export function HomeView() {
 
 function ImpactStrip({ points, meals, donations }: { points: number; meals: number; donations: number }) {
   const stats = [
-    { icon: Award, label: 'Poin kontribusi', value: points.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) },
+    { icon: Award, label: 'Poin kontribusi', value: points.toLocaleString('id-ID', { maximumFractionDigits: 0 }) },
     { icon: UtensilsCrossed, label: 'Porsi tersalurkan', value: meals.toLocaleString('id-ID') },
     { icon: HandHeart, label: 'Donasi tersalurkan', value: donations.toLocaleString('id-ID') },
   ]
@@ -125,7 +125,7 @@ function ImpactStrip({ points, meals, donations }: { points: number; meals: numb
           </div>
         ))}
       </dl>
-      <ButtonLink href="/impact" variant="outline" size="sm" className="self-start md:self-center">
+      <ButtonLink href="/donations" variant="outline" size="sm" className="self-start md:self-center">
         View impact
       </ButtonLink>
     </section>
