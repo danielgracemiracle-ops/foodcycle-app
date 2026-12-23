@@ -7,7 +7,6 @@ import {
   Compass,
   FileBarChart,
   Gift,
-  HandHeart,
   Heart,
   History,
   Home,
@@ -33,6 +32,7 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   exact?: boolean
+  match?: string[]
   badge?: 'notifications' | 'cart' | 'pendingOrders' | 'pendingDonations' | 'deliveryJobs' | 'adminQueue'
 }
 
@@ -46,9 +46,7 @@ const customerPrimary: NavItem[] = [
   { href: '/home', label: 'Home', icon: Home, exact: true },
   { href: '/explore', label: 'Explore', icon: Compass },
   { href: '/favorites', label: 'Favorites', icon: Heart },
-  { href: '/orders', label: 'Orders', icon: ShoppingBag },
-  { href: '/refunds', label: 'Refunds', icon: Undo2 },
-  { href: '/donations', label: 'Donations & Impact', icon: HandHeart },
+  { href: '/orders', label: 'Aktivitas', icon: ShoppingBag, match: ['/donations', '/refunds', '/impact'] },
   { href: '/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
   { href: '/profile', label: 'Profile', icon: User },
   { href: '/settings', label: 'Settings', icon: Settings },
@@ -107,7 +105,7 @@ export const NAV: Record<Role, NavConfig> = {
   customer: {
     label: 'Customer',
     primary: customerPrimary,
-    mobile: pick(customerPrimary, ['/home', '/explore', '/orders', '/donations', '/profile']),
+    mobile: pick(customerPrimary, ['/home', '/explore', '/orders', '/favorites', '/profile']),
   },
   restaurant: {
     label: 'Restaurant',
@@ -133,5 +131,7 @@ export const NAV: Record<Role, NavConfig> = {
 
 export function isActive(pathname: string, item: NavItem) {
   if (item.exact) return pathname === item.href
-  return pathname === item.href || pathname.startsWith(`${item.href}/`)
+  return [item.href, ...(item.match ?? [])].some(
+    (href) => pathname === href || pathname.startsWith(`${href}/`),
+  )
 }

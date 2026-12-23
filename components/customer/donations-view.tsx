@@ -6,6 +6,7 @@ import type { FoodCategory, FoodGrade } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { donationImpact, isDeliveredDonation } from '@/lib/donation-impact'
 import { formatDate, formatRupiah } from '@/lib/format'
+import { ActivityTabs } from '@/components/customer/activity-tabs'
 import { ButtonLink } from '@/components/shared/button-link'
 import { EmptyState, PageHeader, Panel, StatCard } from '@/components/shared/page'
 import { StatusBadge } from '@/components/shared/status-badge'
@@ -49,6 +50,7 @@ export function DonationsView() {
 
   return (
     <div className="flex flex-col gap-6">
+      <ActivityTabs />
       <PageHeader
         title="Donasi & Dampak"
         description="Riwayat donasimu dan kontribusi yang sudah kamu berikan kepada komunitas."
