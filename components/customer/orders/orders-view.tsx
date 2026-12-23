@@ -7,6 +7,7 @@ import type { Order } from '@/types'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { formatDateTime, formatRupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ActivityTabs } from '@/components/customer/activity-tabs'
 import { ButtonLink } from '@/components/shared/button-link'
 import { EmptyState, PageHeader } from '@/components/shared/page'
 import { StatusBadge } from '@/components/shared/status-badge'
@@ -34,6 +35,7 @@ export function OrdersView() {
 
   return (
     <div className="flex flex-col gap-6">
+      <ActivityTabs />
       <PageHeader title="My Orders" description="Track your pickups and donation orders." />
 
       <div role="tablist" aria-label="Order filter" className="flex gap-2 overflow-x-auto pb-1">

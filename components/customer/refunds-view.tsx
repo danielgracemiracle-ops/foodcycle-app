@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { CheckCircle2, Clock, Undo2 } from 'lucide-react'
 import { useCurrentUser, useDb, useHydrated } from '@/hooks/use-db'
 import { formatDate, formatRupiah } from '@/lib/format'
+import { ActivityTabs } from '@/components/customer/activity-tabs'
 import { EmptyState, PageHeader, StatCard } from '@/components/shared/page'
 import { Badge } from '@/components/ui/badge'
 import type { Refund } from '@/types'
@@ -36,6 +37,7 @@ export function RefundsView() {
 
   return (
     <div className="flex flex-col gap-6">
+      <ActivityTabs />
       <PageHeader
         title="Refunds"
         description="Money returned for cancelled orders, rejected orders, and approved refund requests. Our team sends each refund back to your payment method, usually within 1–3 business days."
