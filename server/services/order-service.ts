@@ -301,7 +301,7 @@ function recordImpact(d: Db, order: Order, isDonation: boolean) {
     isDonation,
     createdAt: new Date().toISOString(),
   })
-  notify(d, order.customerId, 'impact', 'Impact updated', `You just saved ${meals} meal(s) and ${wasteKg} kg of food waste.`, '/impact')
+  notify(d, order.customerId, 'impact', 'Impact updated', `You just saved ${meals} meal(s) and ${wasteKg} kg of food waste.`, '/donations')
 }
 
 /** Moves a restaurant order one step forward, keeping its donation record in sync. */

@@ -1,8 +1,5 @@
-import type { Metadata } from 'next'
-import { ImpactView } from '@/components/customer/impact-view'
-
-export const metadata: Metadata = { title: 'Your impact' }
+import { redirect } from 'next/navigation'
 
 export default function Page() {
-  return <ImpactView />
+  redirect('/donations')
 }

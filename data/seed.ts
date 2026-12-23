@@ -290,7 +290,7 @@ export function createSeed(nowMs = Date.now()): Db {
     { id: 'n-1', userId: 'u-cust', type: 'order', title: 'Your order is being prepared', message: 'ABC Kitchen is preparing ORD-1042. Pickup opens soon.', href: '/orders/ORD-1042', read: false, createdAt: iso(-0.2) },
     { id: 'n-2', userId: 'u-cust', type: 'donation', title: 'Your donation was delivered', message: 'Panti Asuhan Harapan has received a delivery of 2 Rendang Rice Box.', href: '/donations', read: false, createdAt: iso(-1) },
     { id: 'n-3', userId: 'u-cust', type: 'promo', title: 'New food near you', message: 'Daily Bakery just listed Roti Sobek Pandan for tomorrow morning.', href: '/food/f-roti-pandan', read: false, createdAt: iso(-2) },
-    { id: 'n-4', userId: 'u-cust', type: 'impact', title: 'Impact milestone reached', message: 'You have saved 20 meals from being wasted. Thank you!', href: '/impact', read: true, createdAt: daysAgo(2, 20) },
+    { id: 'n-4', userId: 'u-cust', type: 'impact', title: 'Impact milestone reached', message: 'You have saved 20 meals from being wasted. Thank you!', href: '/donations', read: true, createdAt: daysAgo(2, 20) },
     { id: 'n-5', userId: 'u-cust', type: 'review', title: 'How was your Croissant Box?', message: 'Rate your order from Daily Bakery to help others choose.', href: '/orders/ORD-1038', read: true, createdAt: daysAgo(2, 21) },
     { id: 'n-6', userId: 'u-rest', type: 'order', title: 'New order received', message: 'ORD-1044 — 1x Spicy Beef Ramen. Please confirm.', href: '/restaurant/orders', read: false, createdAt: iso(-0.1) },
     { id: 'n-7', userId: 'u-rest', type: 'stock', title: 'Stock running low', message: 'Spicy Beef Ramen has only 3 portions left.', href: '/restaurant/listings', read: false, createdAt: iso(-0.5) },

@@ -12,7 +12,7 @@ export function contributionPoints(donation: Donation, currentUrgency?: Urgency,
   const urgency = donation.urgencyAtDonation ?? currentUrgency ?? 'medium'
   const mealsNeeded = donation.needAtDonation ?? currentNeed ?? 20
   const needWeight = Math.min(3, Math.max(1, mealsNeeded / 20))
-  return donation.quantity * URGENCY_WEIGHT[urgency] * needWeight
+  return Math.round(donation.quantity * URGENCY_WEIGHT[urgency] * needWeight)
 }
 
 export function isDeliveredDonation(donation: Donation) {
