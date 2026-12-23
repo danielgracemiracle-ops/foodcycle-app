@@ -46,7 +46,7 @@ const customerPrimary: NavItem[] = [
   { href: '/home', label: 'Home', icon: Home, exact: true },
   { href: '/explore', label: 'Explore', icon: Compass },
   { href: '/favorites', label: 'Favorites', icon: Heart },
-  { href: '/orders', label: 'Transaksi', icon: ShoppingBag, match: ['/donations', '/refunds', '/impact'] },
+  { href: '/orders', label: 'Transactions & Impact', icon: ShoppingBag, match: ['/donations', '/refunds', '/impact'] },
   { href: '/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
   { href: '/profile', label: 'Profile', icon: User },
   { href: '/settings', label: 'Settings', icon: Settings },

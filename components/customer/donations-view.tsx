@@ -52,9 +52,9 @@ export function DonationsView() {
     <div className="flex flex-col gap-6">
       <ActivityTabs />
       <PageHeader
-        title="Donasi & Dampak"
+        title="Donations & Impact"
         description="Riwayat donasimu dan kontribusi yang sudah kamu berikan kepada komunitas."
-        actions={<ButtonLink href="/explore?donation=1"><HandHeart data-icon="inline-start" />Donasi makanan</ButtonLink>}
+        actions={<ButtonLink href="/explore?donation=1"><HandHeart data-icon="inline-start" />Donate food</ButtonLink>}
       />
 
       <section className="flex flex-col gap-5 rounded-3xl bg-primary p-6 text-primary-foreground md:flex-row md:items-center md:justify-between md:p-8" aria-label="Kontribusi total">
